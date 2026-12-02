@@ -11,6 +11,9 @@
 
 declare const libtess: any;
 declare const GIF: any;
+declare const ICO: {
+	decodeIco: (arrayBuffer: ArrayBuffer, mime?: string) => Promise<Array<{ width: number, height: number, bpp: number, buffer: ArrayBuffer }>>,
+};
 declare const UTIF: any;
 declare const UPNG: any;
 declare const encodeBMP: any;

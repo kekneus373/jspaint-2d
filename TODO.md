@@ -20,9 +20,6 @@
 ### Extended editing
 
 * Documents with multiple sub-images
-	* Multi-size Icons
-		* Windows ICO ([via icojs](https://github.com/egy186/icojs))
-		* [Mac ICNS](https://github.com/manrueda/icns-lib)
 	* Layered images
 		* Photoshop PSD ([via psd.js](https://github.com/meltingice/psd.js))
 		* Gimp XCF ([via xcfreader](https://github.com/andimclean/xcfreader))

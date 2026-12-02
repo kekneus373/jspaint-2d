@@ -3849,8 +3849,10 @@ function write_image_file(canvas, mime_type, blob_callback) {
 function choose_page_to_import(page_importer, file_name, item_type = "Page") {
 	return new Promise((resolve) => {
 		const $w = $DialogWindow().addClass("horizontal-buttons");
-		const is_frame = item_type === "Frame";
-		$w.title(localize(is_frame ? "Import Frame" : "Import Page"));
+		const selected_item_type = page_importer.item_type || item_type;
+		const is_frame = selected_item_type === "Frame";
+		const is_icon_size = selected_item_type === "Icon Size";
+		$w.title(localize(is_icon_size ? "Choose Icon Size" : is_frame ? "Import Frame" : "Import Page"));
 
 		const $description = $("<p>").text(file_name);
 		const canvas = document.createElement("canvas");
@@ -3863,10 +3865,14 @@ function choose_page_to_import(page_importer, file_name, item_type = "Page") {
 			.val("1")
 			.css({ width: "5em" });
 		const $page_controls = $("<div>").css({ textAlign: "center" })
-			.append($("<label>").text(`${localize(is_frame ? "Frame" : "Page")} `).append($page_input))
+			.append($("<label>").text(`${localize(is_icon_size ? "Size" : is_frame ? "Frame" : "Page")} `).append($page_input))
 			.append(document.createTextNode(` ${localize("of")} ${page_importer.page_count}`));
-		$w.$main.css({ padding: "10px", textAlign: "center" })
-			.append($description, canvas, $page_controls);
+		const $page_label = $("<p>").css({ margin: "5px 0" });
+		$w.$main.css({ padding: "10px", textAlign: "center" }).append($description, canvas);
+		if (page_importer.get_page_label) {
+			$w.$main.append($page_label);
+		}
+		$w.$main.append($page_controls);
 
 		let current_image_data = null;
 		let request_number = 0;
@@ -3921,6 +3927,7 @@ function choose_page_to_import(page_importer, file_name, item_type = "Page") {
 				}
 				context.putImageData(image_data, 0, 0);
 				current_image_data = image_data;
+				$page_label.text(page_importer.get_page_label?.(page_number) || "");
 				$import.prop("disabled", false);
 				$previous.prop("disabled", page_number === 1);
 				$next.prop("disabled", page_number === page_importer.page_count);
@@ -3979,7 +3986,7 @@ function read_image_file(blob, callback, options = {}) {
 			}
 		}
 		// GIFs are decoded as stills; only the Open flow opts into the frame picker, never playback.
-		if (detected_type_id === "pdf" || detected_type_id === "tiff_be" || detected_type_id === "tiff_le" || detected_type_id === "djvu" || detected_type_id === "gif") {
+		if (detected_type_id === "pdf" || detected_type_id === "tiff_be" || detected_type_id === "tiff_le" || detected_type_id === "djvu" || detected_type_id === "gif" || detected_type_id === "ico" || detected_type_id === "icns") {
 			let page_importer;
 			let page_info;
 			let canceled = false;

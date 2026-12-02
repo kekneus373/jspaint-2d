@@ -84,6 +84,7 @@
     "@nktkas/bmp": "5.0.0",
     "@pdf-lib/upng": "1.0.1",
     "djvu-rs": "0.46.0",
+    "icojs": "^1.0.2",
     "pako": "1.0.11",
     "pdfjs-dist": "4.10.38",
     "ts-gif": "0.1.7",

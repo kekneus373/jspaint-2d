@@ -55,6 +55,7 @@ add_image_format("image/bmp", "24-bit Bitmap (*.bmp;*.dib)");
 // add_image_format("image/x-bmp-32bpp", "32-bit Transparent Bitmap (*.bmp;*.dib)");
 
 const image_open_formats = [...image_formats];
+add_image_format("image/x-icon", "Icon Files (*.ico;*.icns)", image_open_formats);
 add_image_format("application/pdf", "PDF (*.pdf)", image_open_formats);
 add_image_format("image/vnd.djvu", "DjVu (*.djvu;*.djv)", image_open_formats);
 

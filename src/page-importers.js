@@ -1,20 +1,70 @@
 // @ts-check
-/* global UTIF */
+/* global ICO, UPNG, UTIF */
 
 /**
  * @typedef {object} PageImporter
  * @property {string} file_format
  * @property {number} page_count
+ * @property {"Frame"|"Page"|"Icon Size"} [item_type]
+ * @property {(page_number: number) => string} [get_page_label]
  * @property {(page_number: number) => Promise<ImageData>|ImageData} render_page
  * @property {() => Promise<void>|void} dispose
  */
 
 /**
  * @param {ArrayBuffer} array_buffer
- * @param {"pdf"|"tiff_be"|"tiff_le"|"djvu"|"gif"} type
+ * @param {"pdf"|"tiff_be"|"tiff_le"|"djvu"|"gif"|"ico"|"icns"} type
  * @returns {Promise<PageImporter>}
  */
 async function create_page_importer(array_buffer, type) {
+	if (type === "ico") {
+		await import(new URL("../node_modules/icojs/dist/ico.js", import.meta.url).href);
+		const images = await ICO.decodeIco(array_buffer, "image/png");
+		if (!images.length) {
+			throw new Error("The ICO file contains no images.");
+		}
+		return create_icon_page_importer(images.map((image) => ({
+			buffer: image.buffer,
+			bpp: image.bpp,
+		})), "image/x-icon");
+	}
+
+	if (type === "icns") {
+		const view = new DataView(array_buffer);
+		const declared_size = view.getUint32(4, false);
+		if (declared_size !== array_buffer.byteLength) {
+			throw new Error("The ICNS file has an invalid declared size.");
+		}
+
+		const image_types = new Set(["icp4", "icp5", "icp6", "ic07", "ic08", "ic09", "ic10", "ic11", "ic12", "ic13", "ic14"]);
+		const png_signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+		const bytes = new Uint8Array(array_buffer);
+		const images = [];
+		for (let offset = 8; offset < array_buffer.byteLength;) {
+			if (offset + 8 > array_buffer.byteLength) {
+				throw new Error("The ICNS file contains an incomplete image chunk header.");
+			}
+			const chunk_type = String.fromCharCode(...bytes.subarray(offset, offset + 4));
+			const chunk_size = view.getUint32(offset + 4, false);
+			if (chunk_size < 8 || offset + chunk_size > array_buffer.byteLength) {
+				throw new Error(`The ICNS file contains an invalid ${chunk_type} chunk size.`);
+			}
+			if (
+				image_types.has(chunk_type) &&
+				png_signature.every((byte, index) => bytes[offset + 8 + index] === byte)
+			) {
+				images.push({
+					buffer: array_buffer.slice(offset + 8, offset + chunk_size),
+				});
+			}
+			offset += chunk_size;
+		}
+		if (!images.length) {
+			throw new Error("The ICNS file contains no PNG-encoded icon sizes supported by this browser.");
+		}
+		return create_icon_page_importer(images, "image/icns");
+	}
+
 	if (type === "gif") {
 		const { Reader } = await import("../node_modules/ts-gif/dist/index.js");
 		// The package's declaration requires Node Buffer, but its reader operates on Uint8Array in browsers.
@@ -180,6 +230,43 @@ async function create_page_importer(array_buffer, type) {
 	}
 
 	throw new Error(`Unsupported paged image type: ${type}`);
+}
+
+/**
+ * @param {Array<{buffer: ArrayBuffer, bpp?: number}>} images
+ * @param {string} file_format
+ * @returns {PageImporter}
+ */
+function create_icon_page_importer(images, file_format) {
+	const decoded_images = images.map(({ buffer, bpp }) => {
+		const decoded = UPNG.decode(buffer);
+		const rgba = UPNG.toRGBA8(decoded)[0];
+		return {
+			image_data: new ImageData(new Uint8ClampedArray(rgba), decoded.width, decoded.height),
+			label: `${decoded.width} x ${decoded.height}${bpp ? ` (${bpp}-bit)` : ""}`,
+		};
+	});
+
+	return {
+		file_format,
+		page_count: decoded_images.length,
+		item_type: "Icon Size",
+		get_page_label(page_number) {
+			const image = decoded_images[page_number - 1];
+			if (!image) {
+				throw new RangeError(`Icon size ${page_number} does not exist.`);
+			}
+			return image.label;
+		},
+		render_page(page_number) {
+			const image = decoded_images[page_number - 1];
+			if (!image) {
+				throw new RangeError(`Icon size ${page_number} does not exist.`);
+			}
+			return image.image_data;
+		},
+		dispose() {},
+	};
 }
 
 export { create_page_importer };

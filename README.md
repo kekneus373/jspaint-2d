@@ -137,21 +137,21 @@ This doesn't undo saving the file, but allows you to then save in a different fo
 
 💡 Saving as PNG is recommended as it gives small file sizes while retaining full quality.
 
-| File Extension                | Name                        | Read | Write | Notes                                                                                                                      |
-| :---------------------------- | :-------------------------- | :---: | :---: | :------------------------------------------------------------------------------------------------------------------------: |
-| .png                          | Portable Network Graphics   | ✅    | ✅     | Via [upng library](https://github.com/Hopding/upng)                                                                        |
-| .bmp, .dib                    | Monochrome Bitmap           | ✅    | ✅     | Palette Writing Supported                                                                                                  |
-| .bmp, .dib                    | 16 Color Bitmap             | ✅    | ✅     | Palette Writing Supported                                                                                                  |
-| .bmp, .dib                    | 256 Color Bitmap            | ✅    | ✅     | Palette Writing Supported                                                                                                  |
-| .bmp, .dib                    | 24-bit Bitmap               | ✅    | ✅     | All BMPs via [@nktkas/bmp](https://github.com/nktkas/bmp)                                                                 |
-| .tif, .tiff, .dng, .cr2, .nef | TIFF                        | ✅    | ✅     | Via [utif library](https://github.com/photopea/UTIF.js)                                                                    |
-| .pdf                          | PDF                         | ✅    |       | Via [PDF.js](https://github.com/mozilla/pdf.js). Page chooser available                                                    |
-| .djvu, .djv                   | DjVu                        | ✅    |       | Via [djvu-rs](https://github.com/matyushkin/djvu-rs). Page chooser included                                                |
-| .webp                         | WebP                        | 🌐   | 🌐    |                                                                                                                            |
-| .gif, .apng                   | GIF, Animated PNG           | ✅    | ✅     | Static frame picker. Via [ts-gif](https://github.com/stacksjs/ts-gif) and [@pdf-lib/upng](https://github.com/Hopding/upng) |
-| .jpeg, .jpg                   | [JPEG][]                    | 🌐   | 🌐    |                                                                                                                            |
-| .svg                          | [SVG][] (only default size) | 🌐   |       |                                                                                                                            |
-| .ico                          | [ICO][] (only default size) | 🌐   |       |                                                                                                                            |
+| File Extension                | Name                      | Read | Write | Notes                                                                                                                      |
+| :---------------------------- | :------------------------ | :---: | :---: | :------------------------------------------------------------------------------------------------------------------------: |
+| .png                          | Portable Network Graphics | ✅    | ✅     | Via [upng library](https://github.com/Hopding/upng)                                                                        |
+| .bmp, .dib                    | Monochrome Bitmap         | ✅    | ✅     | Full support...                                                                                                            |
+| .bmp, .dib                    | 16 Color Bitmap           | ✅    | ✅     | ... via [@nktkas/bmp](https://github.com/nktkas/bmp)                                                                       |
+| .bmp, .dib                    | 256 Color Bitmap          | ✅    | ✅     | =============                                                                                                              |
+| .bmp, .dib                    | 24-bit Bitmap             | ✅    | ✅     | =============                                                                                                              |
+| .tif, .tiff, .dng, .cr2, .nef | Tag Image File Format     | ✅    | ✅     | Via [utif library](https://github.com/photopea/UTIF.js)                                                                    |
+| .gif, .apng                   | GIF, Animated PNG         | ✅    | ✅     | Static frame picker. Via [ts-gif](https://github.com/stacksjs/ts-gif) and [@pdf-lib/upng](https://github.com/Hopding/upng) |
+| .pdf                          | Portable Document File    | ✅    | ❌     | Via [PDF.js](https://github.com/mozilla/pdf.js). Page chooser available                                                    |
+| .djvu, .djv                   | DjVu                      | ✅    | ❌     | Via [djvu-rs](https://github.com/matyushkin/djvu-rs). Page chooser included                                                |
+| .ico, .icns                   | ICO, Icon Resource        | ✅    | ❌     | Libraries used: [icojs](https://github.com/egy186/icojs), [icns-lib](https://github.com/manrueda/icns-lib)                 |
+| .webp                         | Web Picture               | 🌐   | 🌐    | Relies on browser                                                                                                          |
+| .jpeg, .jpg, .jpe             | JPEG                      | 🌐   | 🌐    | Relies on browser                                                                                                          |
+| .svg                          | Scaled Vector Graphics    | 🌐   | ❌     | Converts to raster on import                                                                                               |
 
 Capabilities marked with 🌐 are currently left up to the browser to support or not.
 "Palette" refers to loading the colors into the Colors box automatically.
