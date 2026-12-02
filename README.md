@@ -21,10 +21,27 @@ This fork includes the following changes:
 
 ## Run with Docker
 
+Build and run the image locally:
+
 ```sh
 docker build -t jspaint .
 docker run --rm -p 1999:1999 jspaint
 ```
+
+For a release image, use Docker Compose:
+
+```yaml
+services:
+  jspaint:
+    image: ghcr.io/kekneus373/jspaint-2d:latest
+    ports:
+      - "1999:1999"
+    restart: unless-stopped
+```
+
+Release images are published to GHCR when a `v*` tag is pushed. Stable releases
+are also tagged `latest`. Make the package public in GitHub Packages settings
+to allow unauthenticated pulls from your server.
 
 Open <http://localhost:1999> to use JS Paint.
 
