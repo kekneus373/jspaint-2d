@@ -137,45 +137,25 @@ This doesn't undo saving the file, but allows you to then save in a different fo
 
 💡 Saving as PNG is recommended as it gives small file sizes while retaining full quality.
 
-| File Extension                | Name                          | Read | Write | Read Palette | Write Palette |
-|-------------------------------|-------------------------------|:----:|:-----:|:------------:|:-------------:|
-| .png                          | [PNG][]                       |  ✅  |  ✅   |      🔜      |               |
-| .bmp, .dib                    | [Monochrome Bitmap][BMP]      |  ✅  |  ✅   |      🔜      |      ✅       |
-| .bmp, .dib                    | [16 Color Bitmap][BMP]        |  ✅  |  ✅   |      🔜      |      ✅       |
-| .bmp, .dib                    | [256 Color Bitmap][BMP]       |  ✅  |  ✅   |      🔜      |      ✅       |
-| .bmp, .dib                    | [24-bit Bitmap][BMP]          |  ✅  |  ✅   |      N/A     |      N/A      |
-| .tif, .tiff, .dng, .cr2, .nef | [TIFF][]                      |  ✅  |  ✅   |              |               |
-| .pdf                          | [PDF][]                       |  ✅  |       |              |               |
-| .djvu, .djv                   | [DjVu][]                      |  ✅  |       |              |               |
-| .webp                         | [WebP][]                      |  🌐  |  🌐   |              |               |
-| .gif                          | [GIF][]                       |  🌐  |  🌐   |              |               |
-| .jpeg, .jpg                   | [JPEG][]                      |  🌐  |  🌐   |      N/A     |      N/A      |
-| .svg                          | [SVG][] (only default size)   |  🌐  |       |              |               |
-| .ico                          | [ICO][] (only default size)   |  🌐  |       |              |               |
+| File Extension                | Name                        | Read | Write | Notes                                                                                                                      |
+| :---------------------------- | :-------------------------- | :---: | :---: | :------------------------------------------------------------------------------------------------------------------------: |
+| .png                          | Portable Network Graphics   | ✅    | ✅     | Via [upng library](https://github.com/Hopding/upng)                                                                        |
+| .bmp, .dib                    | Monochrome Bitmap           | ✅    | ✅     | Palette Writing Supported                                                                                                  |
+| .bmp, .dib                    | 16 Color Bitmap             | ✅    | ✅     | Palette Writing Supported                                                                                                  |
+| .bmp, .dib                    | 256 Color Bitmap            | ✅    | ✅     | Palette Writing Supported                                                                                                  |
+| .bmp, .dib                    | 24-bit Bitmap               | ✅    | ✅     | All BMPs via [@nktkas/bmp](https://github.com/nktkas/bmp)                                                                 |
+| .tif, .tiff, .dng, .cr2, .nef | TIFF                        | ✅    | ✅     | Via [utif library](https://github.com/photopea/UTIF.js)                                                                    |
+| .pdf                          | PDF                         | ✅    |       | Via [PDF.js](https://github.com/mozilla/pdf.js). Page chooser available                                                    |
+| .djvu, .djv                   | DjVu                        | ✅    |       | Via [djvu-rs](https://github.com/matyushkin/djvu-rs). Page chooser included                                                |
+| .webp                         | WebP                        | 🌐   | 🌐    |                                                                                                                            |
+| .gif, .apng                   | GIF, Animated PNG           | ✅    | ✅     | Static frame picker. Via [ts-gif](https://github.com/stacksjs/ts-gif) and [@pdf-lib/upng](https://github.com/Hopding/upng) |
+| .jpeg, .jpg                   | [JPEG][]                    | 🌐   | 🌐    |                                                                                                                            |
+| .svg                          | [SVG][] (only default size) | 🌐   |       |                                                                                                                            |
+| .ico                          | [ICO][] (only default size) | 🌐   |       |                                                                                                                            |
 
 Capabilities marked with 🌐 are currently left up to the browser to support or not.
-If "Write" is marked with 🌐, the format will appear in the file type dropdown but may not work when you try to save.
-For opening files, see Wikipedia's [browser image format support table][] for more information.
-
-Capabilities marked with 🔜 may be coming soon, and N/A means not applicable.
-
-"Read Palette" refers to loading the colors into the Colors box automatically (from an [indexed color][] image),
-and "Write Palette" refers to writing an [indexed color][] image.
+"Palette" refers to loading the colors into the Colors box automatically.
 For multi-page PDF, DjVu, and TIFF files, choose a page in the page importer dialog.
-
-[PNG]: https://en.wikipedia.org/wiki/Portable_Network_Graphics
-[BMP]: https://en.wikipedia.org/wiki/BMP_file_format
-[TIFF]: https://en.wikipedia.org/wiki/TIFF
-[PDF]: https://en.wikipedia.org/wiki/PDF
-[DjVu]: https://en.wikipedia.org/wiki/DjVu
-[WebP]: https://en.wikipedia.org/wiki/WebP
-[GIF]: https://en.wikipedia.org/wiki/GIF
-[JPEG]: https://en.wikipedia.org/wiki/JPEG
-[SVG]: https://en.wikipedia.org/wiki/Scalable_Vector_Graphics
-[ICO]: https://en.wikipedia.org/wiki/ICO_(file_format)
-[indexed color]: https://en.wikipedia.org/wiki/Indexed_color
-[browser image format support table]: https://en.wikipedia.org/wiki/Comparison_of_web_browsers#Image_format_support
-
 
 ### Color Palette Formats
 
@@ -303,7 +283,7 @@ The formatting rules are configured for compatibility with VS Code's built-in fo
 ### Web App (https://jspaint.app)
 
 After installing dependencies with `npm install`, run `npm start` to serve the web app on port 1999.
-The server must also serve the installed `node_modules` directory, which contains the PDF, DjVu, and TIFF import libraries.
+The server must also serve the installed `node_modules` directory, which contains the BMP, PDF, DjVu, and TIFF image libraries.
 Use `npm run dev` to run the same live server alongside the CSS watcher.
 
 Make sure any layout-important styles go in `layout.css`.
