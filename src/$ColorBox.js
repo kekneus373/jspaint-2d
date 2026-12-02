@@ -1,5 +1,5 @@
 // @ts-check
-/* global $bottom, $left, $right, button, get_direction, localize, palette, selected_colors */
+/* global $bottom, $left, $right, button, drawing_composite_mode:writable, drawing_opacity:writable, fill_tolerance:writable, get_direction, localize, palette, selected_colors */
 import { $Component } from "./$Component.js";
 // import { get_direction, localize } from "./app-localization.js";
 import { show_edit_colors_window } from "./edit-colors.js";
@@ -61,8 +61,72 @@ function $ColorBox(vertical) {
 
 	const $current_colors = $Swatch(selected_colors.ternary).addClass("current-colors");
 	const $palette = $(E("div")).addClass("palette");
+	const $adjustments = $(E("div")).addClass("color-adjustments");
 
-	$cb.append($current_colors, $palette);
+	const $fill_tolerance = $(E("input"))
+		.attr({ type: "number", min: 0, max: 100, step: 0.1, inputmode: "decimal" })
+		.addClass("fill-tolerance-value")
+		.val(fill_tolerance)
+		.attr("aria-label", localize("Fill tolerance percentage"));
+	const $decrease_tolerance = $(E("button"))
+		.attr({ type: "button", "aria-label": localize("Decrease fill tolerance") })
+		.text("-");
+	const $increase_tolerance = $(E("button"))
+		.attr({ type: "button", "aria-label": localize("Increase fill tolerance") })
+		.text("+");
+	const $tolerance_control = $(E("div")).addClass("fill-tolerance-control")
+		.append(
+			$(E("span")).text(localize("Fill tolerance")),
+			$decrease_tolerance,
+			$fill_tolerance,
+			$(E("span")).text("%"),
+			$increase_tolerance,
+		);
+
+	const $opacity = $(E("input"))
+		.attr({ type: "range", min: 0, max: 100, step: 1 })
+		.val(drawing_opacity * 100)
+		.attr("aria-label", localize("Color opacity"));
+	const $opacity_value = $(E("output")).text(`${Math.round(drawing_opacity * 100)}%`);
+	const $opacity_control = $(E("label")).addClass("drawing-opacity-control")
+		.append($(E("span")).text(localize("Opacity")), $opacity, $opacity_value);
+
+	const $composite_mode = $(E("select"))
+		.attr("aria-label", localize("Transparency mode"))
+		.append(
+			$(E("option")).val("blend").text(localize("Blend")),
+			$(E("option")).val("copy").text(localize("Copy (overwrite)")),
+		)
+		.val(drawing_composite_mode);
+	const $composite_control = $(E("label")).addClass("drawing-composite-control")
+		.append($(E("span")).text(localize("Mode")), $composite_mode);
+
+	$adjustments.append($tolerance_control, $opacity_control, $composite_control);
+	$cb.append($current_colors, $palette, $adjustments);
+
+	const set_fill_tolerance = (value) => {
+		fill_tolerance = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
+		$fill_tolerance.val(fill_tolerance);
+		$G.triggerHandler("option-changed");
+	};
+	$fill_tolerance.on("input change", () => {
+		set_fill_tolerance(Number($fill_tolerance.val()));
+	});
+	$decrease_tolerance.on("click", () => {
+		set_fill_tolerance(Math.round((fill_tolerance - 0.1) * 10) / 10);
+	});
+	$increase_tolerance.on("click", () => {
+		set_fill_tolerance(Math.round((fill_tolerance + 0.1) * 10) / 10);
+	});
+	$opacity.on("input", () => {
+		drawing_opacity = Number($opacity.val()) / 100;
+		$opacity_value.text(`${Math.round(drawing_opacity * 100)}%`);
+		$G.triggerHandler("option-changed");
+	});
+	$composite_mode.on("change", () => {
+		drawing_composite_mode = /** @type {"blend" | "copy"} */ ($composite_mode.val());
+		$G.triggerHandler("option-changed");
+	});
 
 	const $foreground_color = $Swatch(selected_colors.foreground).addClass("color-selection foreground-color");
 	const $background_color = $Swatch(selected_colors.background).addClass("color-selection background-color");

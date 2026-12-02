@@ -34,20 +34,12 @@ export default [
 				"$": "readonly",
 				"jQuery": "readonly",
 				"libtess": "readonly",
-				"firebase": "readonly",
 				"GIF": "readonly",
 				"saveAs": "readonly",
 				"YT": "readonly",
 				"FontDetective": "readonly",
 				"AnyPalette": "readonly",
 				"ImageTracer": "readonly",
-				// os-gui's MenuBar.js
-				// "MenuBar": "readonly",
-				// "MENU_DIVIDER": "readonly",
-				// os-gui's $Window.js
-				// "$Window": "readonly",
-				// "$FormWindow": "readonly",
-				// os-gui's parse-theme.js has more
 			},
 		},
 		"plugins": {
@@ -244,12 +236,10 @@ export default [
 	},
 	{
 		"files": [
-			"help/vaporwave.js",
 			"src/app-localization.js",
 			"src/app-state.js",
 			"src/copy-inkscape-labels.js",
 			"src/error-handling-basic.js",
-			"svg-paint/svg-paint.js",
 			"localization/**/*.js",
 		],
 		"languageOptions": {
@@ -260,7 +250,6 @@ export default [
 		"files": [
 			"sync-package.js",
 			"prune-globals.js",
-			"cypress/plugins/index.js",
 			"localization/*.js",
 			"scripts/**/*.js",
 		],
@@ -268,19 +257,6 @@ export default [
 			"sourceType": "commonjs",
 			"globals": {
 				...globals.node,
-			},
-		},
-	},
-	{
-		"files": [
-			"cypress/**/*.js",
-		],
-		"languageOptions": {
-			"globals": {
-				...globals.mocha,
-				"expect": "readonly",
-				"cy": "readonly",
-				"Cypress": "readonly",
 			},
 		},
 	},

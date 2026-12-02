@@ -1,12 +1,49 @@
 
-# [![](images/icons/32x32.png) JS Paint](https://jspaint.app)
+# JSPaint 2D
 
-A pixel-perfect web-based MS Paint remake and more... [Try it out!](https://jspaint.app)
-Then join the [Discord server](https://discord.gg/jxQBK3k8tx) to share your art!
+A fork of original [JS Paint](https://jspaint.app) with focus on self-hosting and several quality-of-life improvements, including those which [@1j01](https://github.com/1j01) planned to implement in [TODO.md](TODO.md).
 
-JS Paint recreates every tool and menu of MS Paint, and even [little-known features](#did-you-know), to a high degree of fidelity.
+![JS Paint drawing of JS Paint on a phone](images/meta/mobipaint.png)
 
-It supports themes, additional file types, and accessibility features like Quick Undo, Enlarge UI, and Speech Recognition.
+## Fork-specific changes since October 20, 2026
+
+This fork includes the following changes:
+
+* **Canvas fallback:** when WebGL is unavailable, polygon and line-strip masks used by the affected drawing tools fall back to Canvas 2D instead of repeatedly showing initialization errors. Special thanks to [Wu Shuwen](https://github.com/dajiaohuang) for fixing the Canvas 2D fallback. <sup>although it apparently was a bot account but anyways</sup>
+* **Docker-friendly self-hosting:** added a Dockerfile and `npm run start:docker`, and kept the app runnable through a regular static web server.
+* **Updated dependencies and build tooling:** refreshed packages, fixed lint and type issues, and removed obsolete or unused development tooling.
+* **Removed desktop and third-party integrations:** removed Electron desktop packaging, Cypress UI tests and snapshots, multiplayer/Firebase, speech recognition and voice commands, Tracky Mouse, the Vaporwave/YouTube Konami effect, Discord activity support, and related UI/help content.
+* **Extended editing controls:** added fill tolerance, drawing opacity, and blend-versus-copy (overwrite) compositing controls, along with improved color-box/layout handling and Canvas 2D mask rendering.
+* **Expanded document importing:** added a proper page importer for PDF, DjVu, TIFF, GIF/APNG, ICO, and ICNS documents. Multi-page or multi-size files can be selected by page or icon size before opening.
+* **SVG importing:** added SVG rasterization through `svg2png-wasm`, including import-size validation and an output-dimension dialog.
+* **BMP updates:** migrated BMP decoding and encoding to `@nktkas/bmp@5.0.0` and removed the vendored BMP implementation.
+* **Modern theme and interface refresh:** updated Modern and dark Modern theme styling, menu sizing and scrolling, color controls, and RTL layout assets.
+
+## Run with Docker
+
+Build and run the image locally:
+
+```sh
+docker build -t jspaint .
+docker run --rm -p 1999:1999 jspaint
+```
+
+For a release image, use Docker Compose:
+
+```yaml
+services:
+  jspaint:
+    image: ghcr.io/kekneus373/jspaint-2d:latest
+    ports:
+      - "1999:1999"
+    restart: unless-stopped
+```
+
+Release images are published to GHCR when a `v*` tag is pushed. Stable releases
+are also tagged `latest`. Make the package public in GitHub Packages settings
+to allow unauthenticated pulls from your server.
+
+Open <http://localhost:1999> to use JS Paint.
 
 ![Screenshot](images/meta/main-screenshot.png)
 
@@ -32,7 +69,7 @@ So that's why I'm making JS Paint.
 I want to bring good old Paint into the modern era.
 
 
-#### Current improvements include:
+## Current features include:
 
 * Open source ([MIT licensed](LICENSE.txt))
 * Cross-platform
@@ -47,13 +84,6 @@ I want to bring good old Paint into the modern era.
   * **File > Upload to Imgur** to upload the current image to Imgur.
   * **Paste** supports loading from URLs.
   * You can create links that will open an image from the Web in JS Paint. For example, this link will start with an isometric grid as a template: <https://jspaint.app/#load:https://i.imgur.com/zJMrWwb.png>
-  * Rudimentary **multi-user** collaboration support.
-    Start up a session at
-    [jspaint.app/#session:multi-user-test](https://jspaint.app/#session:multi-user-test)
-    and send the link to your friends!
-    It isn't seamless; actions by other users interrupt what you're doing, and visa versa.
-    Sessions are not private, and you may lose your work at any time.
-    If you want better collaboration support, follow the development of [Mopaint](https://github.com/1j01/mopaint).
 * **Extras > Themes** to change the look of the app.
   * Dark and light variants
   * Vector tool icons handcrafted to match the pixel art versions, for both Modern and Classic themes
@@ -61,13 +91,6 @@ I want to bring good old Paint into the modern era.
   * Winter theme, with a special color palette including candy cane stripes, and advent calendar style flaps revealing pixel art for each tool
   * Bubblegum theme, featuring *Business Pink* color scheme and AI-generated icons
 * **Extras > Enlarge UI** to make buttons and menus bigger for improved accessibility and use on smaller displays.
-* **Extras > Speech Recognition** to control the app with your voice.
-  * Select tools and colors ("fill tool", "orange", etc.)
-  * Pan the view ("scroll down and to the left", or "go southwest", etc.)
-  * Explore the menus, or activate any menu item without opening the menus first
-  * Interact with windows
-  * Dictate text with the Text tool
-  <!-- (Broken due to no-longer-free service) * Even tell the application to sketch things (for instance, "draw a house") -->
 * Create an animated GIF from the current document history.
   Accessible from the Extras menu or with <kbd>Ctrl+Shift+G</kbd>.
   It's pretty nifty, you should try it out!
@@ -76,7 +99,7 @@ I want to bring good old Paint into the modern era.
   (I made a library for this: <img src="images/anypalette-logo-128x128.png" height="16"> [AnyPalette.js](https://github.com/1j01/anypalette.js).)
   * You can also drag and drop palette files into the app to load.
 
-Editing Features:
+### Editing
 
 * Use Alt+Mousewheel to zoom in and out
 * Edit transparent images! To create a transparent image,
@@ -91,7 +114,7 @@ Editing Features:
 * Zoom to fit the canvas within the window with **View > Zoom > Zoom To Window**
 * Non-contiguous fill: Replace a color in the entire image by holding <kbd>Shift</kbd> when using the fill tool
 
-Miscellaneous Improvements:
+### Miscellaneous
 
 * [Vertical Color Box mode](https://jspaint.app/#vertical-color-box-mode), accessible from **Extras > Vertical Color Box**
 * You can use the Text tool at any zoom level (and it previews the exact pixels that will end up on the canvas).
@@ -103,33 +126,16 @@ Miscellaneous Improvements:
 * Undo history is *nonlinear*, which means if you undo and do something other than redo, the redos aren't discarded. Instead, a new branch is created in the *history tree*. Jump to any point in history with **Edit > History** or <kbd>Ctrl+Shift+Y</kbd>
 * Automatically keeps a backup of your image. Only one backup per image tho, which doesn't give you a lot of safety. Remember to save with **File > Save** or <kbd>Ctrl+S</kbd>! Manage backups with **File > Manage Storage**.
 
-<!--
-Half-features:
+## Limitations:
 
-* When you do **Edit > Paste From...** you can select transparent images.
-  ~~You can even paste a transparent animated GIF and then
-  hold <kbd>Shift</kbd> while dragging the selection to
-  smear it across the canvas *while it animates*!~~
-  Update: This was [due to not-to-spec behavior in Chrome.](https://christianheilmann.com/2014/04/16/browser-inconsistencies-animated-gif-and-drawimage/)
-  I may reimplement this in the future as I really liked this feature.
-* You can open SVG files, though only as a bitmap.
-  (Note: it may open super large, or tiny. There's no option to choose a size when opening.)
--->
+* A few things aren't done yet. See [TODO.md](TODO.md)
 
-![JS Paint drawing of JS Paint on a phone](images/meta/mobipaint.png)
-
-
-#### Limitations:
-
-A few things with the tools aren't done yet.
-See [TODO.md](TODO.md#Tools)
-
-Full clipboard support in the web app requires a browser supporting the [Async Clipboard API w/ Images](https://developers.google.com/web/updates/2019/07/image-support-for-async-clipboard), namely Chrome 76+ at the time of writing.
-
+* Full clipboard support in the web app requires a browser supporting the [Async Clipboard API w/ Images](https://developers.google.com/web/updates/2019/07/image-support-for-async-clipboard), namely Chrome 76+ at the time of writing.
 In other browsers you can still copy with <kbd>Ctrl+C</kbd>, cut with <kbd>Ctrl+X</kbd>, and paste with <kbd>Ctrl+V</kbd>,
 but data copied from JS Paint can only be pasted into other instances of JS Paint.
 External images can be pasted in.
 
+* SVG files are rasterized on import, with a dialog to choose the resulting dimensions.
 
 ## Supported File Formats
 
@@ -144,42 +150,25 @@ This doesn't undo saving the file, but allows you to then save in a different fo
 
 💡 Saving as PNG is recommended as it gives small file sizes while retaining full quality.
 
-| File Extension                | Name                          | Read | Write | Read Palette | Write Palette |
-|-------------------------------|-------------------------------|:----:|:-----:|:------------:|:-------------:|
-| .png                          | [PNG][]                       |  ✅  |  ✅   |      🔜      |               |
-| .bmp, .dib                    | [Monochrome Bitmap][BMP]      |  ✅  |  ✅   |      🔜      |      ✅       |
-| .bmp, .dib                    | [16 Color Bitmap][BMP]        |  ✅  |  ✅   |      🔜      |      ✅       |
-| .bmp, .dib                    | [256 Color Bitmap][BMP]       |  ✅  |  ✅   |      🔜      |      ✅       |
-| .bmp, .dib                    | [24-bit Bitmap][BMP]          |  ✅  |  ✅   |      N/A     |      N/A      |
-| .tif, .tiff, .dng, .cr2, .nef | [TIFF][] (loads first page)   |  ✅  |  ✅   |              |               |
-| .pdf                          | [PDF][] (loads first page)    |  ✅  |       |              |               |
-| .webp                         | [WebP][]                      |  🌐  |  🌐   |              |               |
-| .gif                          | [GIF][]                       |  🌐  |  🌐   |              |               |
-| .jpeg, .jpg                   | [JPEG][]                      |  🌐  |  🌐   |      N/A     |      N/A      |
-| .svg                          | [SVG][] (only default size)   |  🌐  |       |              |               |
-| .ico                          | [ICO][] (only default size)   |  🌐  |       |              |               |
+| File Extension                | Name                      | Read | Write | Notes                                                                                                                      |
+| :---------------------------- | :------------------------ | :---: | :---: | :------------------------------------------------------------------------------------------------------------------------: |
+| .png                          | Portable Network Graphics | ✅    | ✅     | Via [upng library](https://github.com/Hopding/upng)                                                                        |
+| .bmp, .dib                    | Monochrome Bitmap         | ✅    | ✅     | Full support...                                                                                                            |
+| .bmp, .dib                    | 16 Color Bitmap           | ✅    | ✅     | ... via [@nktkas/bmp](https://github.com/nktkas/bmp)                                                                       |
+| .bmp, .dib                    | 256 Color Bitmap          | ✅    | ✅     | =============                                                                                                              |
+| .bmp, .dib                    | 24-bit Bitmap             | ✅    | ✅     | =============                                                                                                              |
+| .tif, .tiff, .dng, .cr2, .nef | Tag Image File Format     | ✅    | ✅     | Via [utif library](https://github.com/photopea/UTIF.js)                                                                    |
+| .gif, .apng                   | GIF, Animated PNG         | ✅    | ✅     | Static frame picker. Via [ts-gif](https://github.com/stacksjs/ts-gif) and [@pdf-lib/upng](https://github.com/Hopding/upng) |
+| .pdf                          | Portable Document File    | ✅    | ❌     | Via [PDF.js](https://github.com/mozilla/pdf.js). Page chooser available                                                    |
+| .djvu, .djv                   | DjVu                      | ✅    | ❌     | Via [djvu-rs](https://github.com/matyushkin/djvu-rs). Page chooser included                                                |
+| .ico, .icns                   | ICO, Icon Resource        | ✅    | ❌     | Libraries used: [icojs](https://github.com/egy186/icojs), [icns-lib](https://github.com/manrueda/icns-lib)                 |
+| .webp                         | Web Picture               | 🌐   | 🌐    | Relies on browser                                                                                                          |
+| .jpeg, .jpg, .jpe, .jfif      | JPEG                      | 🌐   | 🌐    | Relies on browser                                                                                                          |
+| .svg                          | Scaled Vector Graphics    | ✅    | ❌     | Rasterized with [svg2png-wasm](https://github.com/ssssota/svg2png-wasm); choose output dimensions when opening or pasting |
 
 Capabilities marked with 🌐 are currently left up to the browser to support or not.
-If "Write" is marked with 🌐, the format will appear in the file type dropdown but may not work when you try to save.
-For opening files, see Wikipedia's [browser image format support table][] for more information.
-
-Capabilities marked with 🔜 may be coming soon, and N/A means not applicable.
-
-"Read Palette" refers to loading the colors into the Colors box automatically (from an [indexed color][] image),
-and "Write Palette" refers to writing an [indexed color][] image.
-
-[PNG]: https://en.wikipedia.org/wiki/Portable_Network_Graphics
-[BMP]: https://en.wikipedia.org/wiki/BMP_file_format
-[TIFF]: https://en.wikipedia.org/wiki/TIFF
-[PDF]: https://en.wikipedia.org/wiki/PDF
-[WebP]: https://en.wikipedia.org/wiki/WebP
-[GIF]: https://en.wikipedia.org/wiki/GIF
-[JPEG]: https://en.wikipedia.org/wiki/JPEG
-[SVG]: https://en.wikipedia.org/wiki/Scalable_Vector_Graphics
-[ICO]: https://en.wikipedia.org/wiki/ICO_(file_format)
-[indexed color]: https://en.wikipedia.org/wiki/Indexed_color
-[browser image format support table]: https://en.wikipedia.org/wiki/Comparison_of_web_browsers#Image_format_support
-
+"Palette" refers to loading the colors into the Colors box automatically.
+For multi-page PDF, DjVu, and TIFF files, choose a page in the page importer dialog.
 
 ### Color Palette Formats
 
@@ -307,6 +296,7 @@ The formatting rules are configured for compatibility with VS Code's built-in fo
 ### Web App (https://jspaint.app)
 
 After installing dependencies with `npm install`, run `npm start` to serve the web app on port 1999.
+The server must also serve the installed `node_modules` directory, which contains the BMP, PDF, DjVu, SVG, TIFF, and ICO image libraries.
 Use `npm run dev` to run the same live server alongside the CSS watcher.
 
 Make sure any layout-important styles go in `layout.css`.
@@ -325,9 +315,7 @@ See [Release Process](./release-process.md) for versioning and release steps.
 
 ## Deployment
 
-JS Paint can be deployed using a regular web server.
-
-Nothing needs to be compiled.
+JS Paint can be deployed using a regular web server. Install dependencies with `npm ci` and make sure the web server serves the installed `node_modules` directory alongside the application files. The SVG and DjVu decoders' `.wasm` files should be served with the `application/wasm` MIME type.
 
 ### CORS proxy
 
@@ -340,17 +328,6 @@ and you can set up your own instance and configure it to work with your own doma
 
 You'll have to find and replace `https://jspaint-cors-proxy.herokuapp.com` with your own instance URL.
 
-
-### Multiplayer Support
-
-Multiplayer support currently relies on Firebase,
-which is not open source software.
-
-You could create a [Firebase Realtime Database](https://firebase.google.com/docs/database/web/start) instance and edit JS Paint's `sessions.js` to point to it,
-replacing the `config` passed to `initializeApp` with the config from the Firebase Console when you set up a Web App.
-
-But the multiplayer mode is very shoddy so far.
-It should be replaced with something open source, more secure, more efficient, and more robust.
 
 ## Embed in your website
 

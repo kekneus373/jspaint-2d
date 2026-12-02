@@ -15,12 +15,12 @@
 	--window-frame-inactive-color: #3b3c42;
 	--help-window-resizer-color: var(--window-frame-inactive-color);
 	--canvas-area-background-color: #2c2c2c;
-	--canvas-area-border-color: #000000;
-	--window-background-color: #000000;
+	--canvas-area-border-color: #121212;
+	--window-background-color: #121212;
 	--window-text-color: #ffffff;
-	--menu-background-color: #000000;
+	--menu-background-color: #2c2c2c;
 	--menu-text-color: #ffffff;
-	--menu-hover-color: #2c2c2c;
+	--menu-hover-color: #505050;
 	--menu-active-color: #505050;
 	--menu-text-disabled-color: #8d8d8d;
 	--menu-text-active-color: #eeeeee;

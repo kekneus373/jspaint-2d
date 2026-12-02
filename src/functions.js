@@ -1,20 +1,21 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
-/* global $thumbnail_window:writable, canvas_bounding_client_rect:writable, current_history_node:writable, file_format:writable, file_name:writable, helper_layer:writable, history_node_to_cancel_to:writable, magnification:writable, monochrome:writable, palette:writable, pointer:writable, return_to_magnification:writable, return_to_tools:writable, root_history_node:writable, saved:writable, selected_colors:writable, selected_tool:writable, selected_tools:writable, selection:writable, show_grid:writable, show_thumbnail:writable, system_file_handle:writable, textbox:writable, thumbnail_canvas:writable, tool_transparent_mode:writable, transparency:writable, undos:writable */
-/* global $canvas, $canvas_area, $colorbox, $status_text, $toolbox, $Window, AccessKeys, applyCSSProperties, decodeBMP, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, encodeBMP, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth, UPNG, UTIF */
+/* global $thumbnail_window:writable, canvas_bounding_client_rect:writable, current_history_node:writable, drawing_composite_mode, drawing_opacity, file_format:writable, file_name:writable, helper_layer:writable, history_node_to_cancel_to:writable, magnification:writable, monochrome:writable, palette:writable, pointer:writable, return_to_magnification:writable, return_to_tools:writable, root_history_node:writable, saved:writable, selected_colors:writable, selected_tool:writable, selected_tools:writable, selection:writable, show_grid:writable, show_thumbnail:writable, system_file_handle:writable, textbox:writable, thumbnail_canvas:writable, tool_transparent_mode:writable, transparency:writable, undos:writable */
+/* global $canvas, $canvas_area, $colorbox, $status_text, $toolbox, $Window, AccessKeys, applyCSSProperties, default_canvas_height, default_canvas_width, default_magnification, default_tool, enable_palette_loading_from_indexed_images, localize, main_canvas, main_ctx, monochrome_palette, my_canvas_height, my_canvas_width, new_local_session, parseThemeFileString, pointer_active, pointers, polychrome_palette, redos, systemHooks, text_tool_font, update_fill_and_stroke_colors_and_lineWidth, UPNG, UTIF */
 
+import { decodeBMP, encodeBMP } from "./bmp.js";
 import { $DialogWindow } from "./$ToolWindow.js";
 import { OnCanvasHelperLayer } from "./OnCanvasHelperLayer.js";
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
-// import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
-import { image_formats } from "./file-format-data.js";
-import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_icon_for_tool, get_rgba_from_color, is_discord_embed, is_pride_month, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
-import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
+import { image_formats, image_open_formats } from "./file-format-data.js";
+import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_icon_for_tool, get_rgba_from_color, is_pride_month, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
+import { apply_image_transformation, composite_canvas_layer, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { show_imgur_uploader } from "./imgur.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
+import { get_svg_dimensions, is_svg_text, MAX_SVG_DIMENSION, MAX_SVG_PIXELS, svg_to_image_data, validate_svg_dimensions } from "./svg-importer.js";
 import { TOOL_CURVE, TOOL_FREE_FORM_SELECT, TOOL_POLYGON, TOOL_SELECT, TOOL_TEXT, tools } from "./tools.js";
 // `sessions.js` must be loaded after `app.js`
 // This would cause it to be loaded earlier, and error trying to access `undos`
@@ -30,7 +31,6 @@ const param_types = {
 	"enlarge-ui": "bool",
 	"easy-undo": "bool",
 	"vertical-color-box-mode": "bool", // could rename this to simply "vertical-color-box" or "vertical-palette"
-	"speech-recognition-mode": "bool", // could rename this to simply "voice"
 	// dev settings
 	"compare-reference": "bool",
 	"compare-reference-tool-windows": "bool",
@@ -122,14 +122,7 @@ function set_all_url_params(params, { replace_history_state = false } = {}) {
 			}
 		}
 	}
-	let query_string = location.search;
-	// The Discord Activity needs to preserve the query string, so it's exempt from this.
-	if (!query_string.includes("frame_id")) {
-		// Omit query string for theoretical backwards compatibility with old URLs.
-		// TODO: what were these URLs? do they really still work? are they still relevant? probably not...
-		query_string = "";
-	}
-	const new_url = `${location.origin}${location.pathname}${query_string}#${new_hash}`;
+	const new_url = `${location.origin}${location.pathname}#${new_hash}`;
 	try {
 		// can fail when running from file: protocol
 		if (replace_history_state) {
@@ -1011,6 +1004,9 @@ function open_from_file(file, source_file_handle) {
 	// Try loading as an image file first, then as a palette file, but show a combined error message if both fail.
 	read_image_file(file, (as_image_error, image_info) => {
 		if (as_image_error) {
+			if (as_image_error.name === "AbortError") {
+				return;
+			}
 			AnyPalette.loadPalette(file, (as_palette_error, new_palette) => {
 				if (as_palette_error) {
 					show_file_format_errors({ as_image_error, as_palette_error });
@@ -1024,7 +1020,7 @@ function open_from_file(file, source_file_handle) {
 		}
 		image_info.source_file_handle = source_file_handle;
 		open_from_image_info(image_info);
-	});
+	}, { show_page_import_dialog: true });
 }
 
 /**
@@ -1086,7 +1082,7 @@ function file_new() {
 }
 
 async function file_open() {
-	const { file, fileHandle } = await systemHooks.showOpenFileDialog({ formats: image_formats });
+	const { file, fileHandle } = await systemHooks.showOpenFileDialog({ formats: image_open_formats });
 	open_from_file(file, fileHandle);
 }
 
@@ -1182,7 +1178,7 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	write_image_file(main_canvas, file_format, async (blob) => {
 		// An error may be shown by `systemHooks.writeBlobToHandle`,
 		// or it may be unknown whether the save will succeed,
-		// so for now: true means definite success, false means failure or cancelation, and undefined means it's unknown.
+		// so for now: true means definite success, false means failure or cancellation, and undefined means it's unknown.
 		const success = await systemHooks.writeBlobToHandle(save_file_handle, blob);
 		// When using a file download, where it's unknown whether the save will succeed,
 		// we don't want to mark the file as saved, as it would prevent the user from retrying the save.
@@ -1232,11 +1228,6 @@ function file_save_as(maybe_saved_callback = () => { }, update_from_saved = true
 }
 
 function file_print() {
-	if (is_discord_embed) {
-		// closest localized string: "Could not start print job."
-		show_error_message(localize("Printing is not supported in the Discord Activity."));
-		return;
-	}
 	print();
 }
 
@@ -1362,7 +1353,6 @@ function show_error_message(message, error) {
 		let error_string = e.stack;
 		if (!error_string) {
 			error_string = error.toString();
-			// Discord API throws plain objects.
 			if (error_string === "[object Object]") {
 				try {
 					error_string = JSON.stringify(error, null, 2);
@@ -1588,17 +1578,6 @@ function show_about_paint() {
 	$about_paint_window.css({ left: -innerWidth, top: -innerHeight });
 	$about_paint_window.center();
 
-	if (is_discord_embed) {
-		// No checking for updates in the Discord Activity for now at least.
-		// It's sandboxed, so it can't fetch the news without some extra server logic to proxy it,
-		// and since there will be one official version of the Discord Activity,
-		// the user isn't responsible for updating it.
-
-		// Might be cute to say "This product is licensed to <Discord User>",
-		// since we have the API for that.
-		return;
-	}
-
 	$("#checking-for-updates").removeAttr("hidden");
 
 	// Forward compatibility note: I could change what's served at /?news and remove the news from the HTML,
@@ -1779,17 +1758,20 @@ function show_news() {
 function paste_image_from_file(blob) {
 	read_image_file(blob, (error, info) => {
 		if (error) {
+			if (error.name === "AbortError") {
+				return;
+			}
 			show_file_format_errors({ as_image_error: error });
 			return;
 		}
 		paste(info.image || make_canvas(info.image_data));
-	});
+	}, { show_page_import_dialog: true });
 }
 
 // Edit > Paste From
 async function choose_file_to_paste() {
-	const { file } = await systemHooks.showOpenFileDialog({ formats: image_formats });
-	if (file.type.match(/^image|application\/pdf/)) {
+	const { file } = await systemHooks.showOpenFileDialog({ formats: image_open_formats });
+	if (file.type.match(/^image|application\/pdf/) || (file instanceof File && file.name.match(/\.(pdf|djvu?|svg)$/i))) {
 		paste_image_from_file(file);
 		return;
 	}
@@ -2423,8 +2405,6 @@ function cancel(going_to_history_node, discard_document_state) {
 		selected_tool.cancel?.();
 	}
 	if (!going_to_history_node) {
-		// Note: this will revert any changes from other users in multi-user sessions
-		// which isn't good, but there's no real conflict resolution in multi-user mode anyways
 		go_to_history_node(history_node_to_cancel_to, true);
 
 		if (history_node_to_discard) {
@@ -2474,7 +2454,7 @@ function meld_textbox_into_canvas(going_to_history_node) {
 			name: "Finish Text",
 			icon: get_icon_for_tool(get_tool_by_id(TOOL_TEXT)),
 		}, () => {
-			main_ctx.drawImage(textbox.canvas, textbox.x, textbox.y);
+			composite_canvas_layer(main_ctx, textbox.canvas, textbox.x, textbox.y, drawing_opacity, drawing_composite_mode);
 			textbox.destroy();
 			textbox = null;
 		});
@@ -3863,18 +3843,172 @@ function write_image_file(canvas, mime_type, blob_callback) {
 }
 
 /**
+ * @param {import("./page-importers.js").PageImporter} page_importer
+ * @param {string} file_name
+ * @returns {Promise<ImageData|null>}
+ */
+function choose_page_to_import(page_importer, file_name, item_type = "Page") {
+	return new Promise((resolve) => {
+		const $w = $DialogWindow().addClass("horizontal-buttons");
+		const selected_item_type = page_importer.item_type || item_type;
+		const is_frame = selected_item_type === "Frame";
+		const is_icon_size = selected_item_type === "Icon Size";
+		$w.title(localize(is_icon_size ? "Choose Icon Size" : is_frame ? "Import Frame" : "Import Page"));
+
+		const $description = $("<p>").text(file_name);
+		const canvas = document.createElement("canvas");
+		canvas.style.display = "block";
+		canvas.style.maxWidth = "min(80vw, 600px)";
+		canvas.style.maxHeight = "55vh";
+		canvas.style.margin = "10px auto";
+		const $page_input = $("<input type='number' min='1'>")
+			.attr("max", page_importer.page_count)
+			.val("1")
+			.css({ width: "5em" });
+		const $page_controls = $("<div>").css({ textAlign: "center" })
+			.append($("<label>").text(`${localize(is_icon_size ? "Size" : is_frame ? "Frame" : "Page")} `).append($page_input))
+			.append(document.createTextNode(` ${localize("of")} ${page_importer.page_count}`));
+		const $page_label = $("<p>").css({ margin: "5px 0" });
+		$w.$main.css({ padding: "10px", textAlign: "center" }).append($description, canvas);
+		if (page_importer.get_page_label) {
+			$w.$main.append($page_label);
+		}
+		$w.$main.append($page_controls);
+
+		let current_image_data = null;
+		let request_number = 0;
+		let settled = false;
+		const $import = $w.$Button(localize("Import"), () => {
+			if (!current_image_data) {
+				return;
+			}
+			settled = true;
+			$w.close();
+			resolve(current_image_data);
+		}).prop("disabled", true);
+		const $previous = $w.$Button(localize("Previous"), () => {
+			$page_input.val(String(Math.max(1, Number($page_input.val()) - 1)));
+			load_page();
+		});
+		const $next = $w.$Button(localize("Next"), () => {
+			$page_input.val(String(Math.min(page_importer.page_count, Number($page_input.val()) + 1)));
+			load_page();
+		});
+		$w.$Button(localize("Cancel"), () => {
+			$w.close();
+		});
+		$page_input.on("change", load_page);
+		$w.on("close", () => {
+			request_number++;
+			if (!settled) {
+				settled = true;
+				resolve(null);
+			}
+		});
+		$w.center();
+
+		async function load_page() {
+			const page_number = Number($page_input.val());
+			if (!Number.isInteger(page_number) || page_number < 1 || page_number > page_importer.page_count) {
+				$import.prop("disabled", true);
+				return;
+			}
+			const request = ++request_number;
+			$import.prop("disabled", true);
+			try {
+				const image_data = await page_importer.render_page(page_number);
+				if (request !== request_number || settled) {
+					return;
+				}
+				canvas.width = image_data.width;
+				canvas.height = image_data.height;
+				const context = canvas.getContext("2d");
+				if (!context) {
+					throw new Error("Could not create a canvas context to preview the page.");
+				}
+				context.putImageData(image_data, 0, 0);
+				current_image_data = image_data;
+				$page_label.text(page_importer.get_page_label?.(page_number) || "");
+				$import.prop("disabled", false);
+				$previous.prop("disabled", page_number === 1);
+				$next.prop("disabled", page_number === page_importer.page_count);
+			} catch (error) {
+				if (request === request_number && !settled) {
+					show_error_message(localize("Failed to render page."), error);
+				}
+			}
+		}
+
+		load_page();
+	});
+}
+
+/**
+ * @param {string} file_name
+ * @param {{width: number, height: number}} dimensions
+ * @returns {Promise<{width: number, height: number}|null>}
+ */
+function choose_svg_dimensions(file_name, dimensions) {
+	return new Promise((resolve) => {
+		const $w = $DialogWindow().addClass("horizontal-buttons");
+		$w.title(localize("Import SVG"));
+		const $description = $("<p>").text(file_name);
+		const $width = $("<input type='number' min='1' step='1'>").attr("max", MAX_SVG_DIMENSION).val(String(dimensions.width)).css({ width: "7em" });
+		const $height = $("<input type='number' min='1' step='1'>").attr("max", MAX_SVG_DIMENSION).val(String(dimensions.height)).css({ width: "7em" });
+		const $dimension_inputs = $("<div>").css({
+			display: "flex",
+			justifyContent: "center",
+			gap: "12px",
+			margin: "20px 0",
+		}).append(
+			$("<label>").text(`${localize("Width")}: `).append($width),
+			$("<label>").text(`${localize("Height")}: `).append($height),
+		);
+		const $limit_note = $("<p>").text(localize("Maximum %1 pixels per side and %2 pixels total.", MAX_SVG_DIMENSION.toLocaleString(), MAX_SVG_PIXELS.toLocaleString()));
+		$w.$main.css({ padding: "10px", textAlign: "center" }).append($description, $dimension_inputs, $limit_note);
+		let settled = false;
+		$w.$Button(localize("Import"), () => {
+			const selected_dimensions = {
+				width: Number($width.val()),
+				height: Number($height.val()),
+			};
+			try {
+				validate_svg_dimensions(selected_dimensions.width, selected_dimensions.height);
+			} catch (error) {
+				show_error_message(localize("Invalid image dimensions."), error);
+				return;
+			}
+			settled = true;
+			$w.close();
+			resolve(selected_dimensions);
+		});
+		$w.$Button(localize("Cancel"), () => {
+			$w.close();
+		});
+		$w.on("close", () => {
+			if (!settled) {
+				settled = true;
+				resolve(null);
+			}
+		});
+		$w.center();
+		$width.focus().select();
+	});
+}
+
+/**
  * @param {Blob} blob
  * @param {(error: Error|null, result?: ImageInfo) => void} callback
+ * @param {{show_page_import_dialog?: boolean}} [options]
  */
-function read_image_file(blob, callback) {
-	// @TODO: handle SVG (might need to keep track of source URL, for relative resources)
+function read_image_file(blob, callback, options = {}) {
 	// @TODO: read palette from GIF files
 
 	let file_format;
 	let palette;
 	let monochrome = false;
 
-	blob.arrayBuffer().then((arrayBuffer) => {
+	blob.arrayBuffer().then(async (arrayBuffer) => {
 		// Helpers:
 		// "GIF".split("").map(c=>"0x"+c.charCodeAt(0).toString("16")).join(", ")
 		// [0x47, 0x49, 0x46].map(c=>String.fromCharCode(c)).join("")
@@ -3889,6 +4023,7 @@ function read_image_file(blob, callback) {
 			ico: [0x00, 0x00, 0x01, 0x00],
 			cur: [0x00, 0x00, 0x02, 0x00],
 			icns: [0x69, 0x63, 0x6e, 0x73], // "icns" in ASCII
+			djvu: [0x41, 0x54, 0x26, 0x54, 0x46, 0x4F, 0x52, 0x4D], // Standard DjVu IFF header
 		};
 		const file_bytes = new Uint8Array(arrayBuffer);
 		let detected_type_id;
@@ -3902,6 +4037,92 @@ function read_image_file(blob, callback) {
 			if (String.fromCharCode(...file_bytes.slice(0, 1024)).includes("%PDF")) {
 				detected_type_id = "pdf";
 			}
+		}
+		let svg_text;
+		if (
+			blob.type === "image/svg+xml" ||
+			(blob instanceof File && /\.svg$/i.test(blob.name))
+		) {
+			detected_type_id = "svg";
+			svg_text = await blob.text();
+		} else if (!detected_type_id && (blob.type === "application/xml" || blob.type === "text/xml")) {
+			const text = await blob.text();
+			if (is_svg_text(text)) {
+				detected_type_id = "svg";
+				svg_text = text;
+			}
+		}
+		if (detected_type_id === "svg") {
+			svg_text ??= await blob.text();
+			const dimensions = get_svg_dimensions(svg_text);
+			const selected_dimensions = options.show_page_import_dialog ?
+				await choose_svg_dimensions(blob instanceof File ? blob.name : "", dimensions) :
+				dimensions;
+			if (!selected_dimensions) {
+				const error = new Error("SVG import canceled.");
+				error.name = "AbortError";
+				callback(error);
+				return;
+			}
+			const image_data = await svg_to_image_data(svg_text, selected_dimensions.width, selected_dimensions.height);
+			callback(null, {
+				file_format: "image/png",
+				monochrome: false,
+				image_data,
+				source_blob: blob,
+			});
+			return;
+		}
+		// GIFs are decoded as stills; only the Open flow opts into the frame picker, never playback.
+		if (detected_type_id === "pdf" || detected_type_id === "tiff_be" || detected_type_id === "tiff_le" || detected_type_id === "djvu" || detected_type_id === "gif" || detected_type_id === "ico" || detected_type_id === "icns") {
+			let page_importer;
+			let page_info;
+			let canceled = false;
+			let import_error;
+			try {
+				const { create_page_importer } = await import("./page-importers.js");
+				page_importer = await create_page_importer(arrayBuffer, detected_type_id);
+				let image_data;
+				if (options.show_page_import_dialog && page_importer.page_count > 1) {
+					image_data = await choose_page_to_import(page_importer, blob instanceof File ? blob.name : "", detected_type_id === "gif" ? "Frame" : "Page");
+					if (!image_data) {
+						canceled = true;
+					}
+				} else {
+					image_data = await page_importer.render_page(1);
+				}
+				if (!canceled) {
+					page_info = {
+						file_format: page_importer.file_format,
+						monochrome,
+						palette,
+						image_data,
+						source_blob: blob,
+					};
+				}
+				await page_importer.dispose();
+				page_importer = undefined;
+			} catch (error) {
+				import_error = error instanceof Error ? error : new Error(String(error));
+				if (page_importer) {
+					try {
+						await page_importer.dispose();
+						page_importer = undefined;
+					} catch (dispose_error) {
+						import_error = new AggregateError([import_error, dispose_error], "Page import and cleanup both failed.");
+					}
+				}
+			}
+			if (import_error) {
+				callback(import_error);
+			} else if (canceled) {
+				const error = new Error("Page import canceled.");
+				error.name = "AbortError";
+				callback(error);
+			} else {
+				callback(null, page_info);
+			}
+			return;
 		}
 		if (detected_type_id === "bmp") {
 			const { colorTable, bitsPerPixel, imageData } = decodeBMP(arrayBuffer);
@@ -3923,7 +4144,8 @@ function read_image_file(blob, callback) {
 			callback(null, { file_format, monochrome, palette, image_data: imageData, source_blob: blob });
 		} else if (detected_type_id === "png") {
 			const decoded = UPNG.decode(arrayBuffer);
-			const rgba = UPNG.toRGBA8(decoded)[0];
+			const rgba_frames = UPNG.toRGBA8(decoded);
+			const rgba = rgba_frames[0];
 			const { width, height, tabs, ctype } = decoded;
 			// If it's a palettized PNG, load the palette for the Colors box.
 			// Note: PLTE (palette) chunk must be present for palettized PNGs,
@@ -3951,76 +4173,30 @@ function read_image_file(blob, callback) {
 				}
 			}
 			file_format = "image/png";
-			const image_data = new ImageData(new Uint8ClampedArray(rgba), width, height);
-			callback(null, { file_format, monochrome, palette, image_data, source_blob: blob });
-		} else if (detected_type_id === "tiff_be" || detected_type_id === "tiff_le") {
-			// IFDs = image file directories
-			// VSNs = ???
-			// This code is based on UTIF.bufferToURI
-			var ifds = UTIF.decode(arrayBuffer);
-			//console.log(ifds);
-			var vsns = ifds, ma = 0, page = vsns[0];
-			if (ifds[0].subIFD) {
-				vsns = vsns.concat(ifds[0].subIFD);
+			let image_data = new ImageData(new Uint8ClampedArray(rgba), width, height);
+			if (options.show_page_import_dialog && tabs.acTL && rgba_frames.length > 1) {
+				const frame_importer = {
+					file_format,
+					page_count: rgba_frames.length,
+					render_page(frame_number) {
+						const frame = rgba_frames[frame_number - 1];
+						if (!frame) {
+							throw new RangeError(`APNG frame ${frame_number} does not exist.`);
+						}
+						return new ImageData(new Uint8ClampedArray(frame), width, height);
+					},
+					dispose() {},
+				};
+				const selected_frame = await choose_page_to_import(frame_importer, blob instanceof File ? blob.name : "", "Frame");
+				if (!selected_frame) {
+					const error = new Error("Frame import canceled.");
+					error.name = "AbortError";
+					callback(error);
+					return;
+				}
+				image_data = selected_frame;
 			}
-			for (var i = 0; i < vsns.length; i++) {
-				var img = vsns[i];
-				if (img["t258"] == null || img["t258"].length < 3) continue;
-				var ar = img["t256"] * img["t257"];
-				if (ar > ma) { ma = ar; page = img; }
-			}
-			UTIF.decodeImage(arrayBuffer, page, ifds);
-			var rgba = UTIF.toRGBA8(page);
-
-			var image_data = new ImageData(new Uint8ClampedArray(rgba.buffer), page.width, page.height);
-
-			file_format = "image/tiff";
 			callback(null, { file_format, monochrome, palette, image_data, source_blob: blob });
-		} else if (detected_type_id === "pdf") {
-			file_format = "application/pdf";
-
-			const pdfjs = window["pdfjs-dist/build/pdf"];
-
-			pdfjs.GlobalWorkerOptions.workerSrc = "lib/pdf.js/build/pdf.worker.js";
-
-			const file_bytes = new Uint8Array(arrayBuffer);
-
-			const loadingTask = pdfjs.getDocument({
-				data: file_bytes,
-				cMapUrl: "lib/pdf.js/web/cmaps/",
-				cMapPacked: true,
-			});
-
-			loadingTask.promise.then((pdf) => {
-				console.log("PDF loaded");
-
-				// Fetch the first page
-				// TODO: maybe concatenate all pages into one image?
-				var pageNumber = 1;
-				pdf.getPage(pageNumber).then((page) => {
-					console.log("Page loaded");
-
-					var scale = 1.5;
-					var viewport = page.getViewport({ scale });
-
-					// Prepare canvas using PDF page dimensions
-					var canvas = make_canvas(viewport.width, viewport.height);
-
-					// Render PDF page into canvas context
-					var renderContext = {
-						canvasContext: canvas.ctx,
-						viewport,
-					};
-					var renderTask = page.render(renderContext);
-					renderTask.promise.then(() => {
-						console.log("Page rendered");
-						const image_data = canvas.ctx.getImageData(0, 0, canvas.width, canvas.height);
-						callback(null, { file_format, monochrome, palette, image_data, source_blob: blob });
-					});
-				});
-			}, (reason) => {
-				callback(new Error(`Failed to load PDF. ${reason}`));
-			});
 		} else {
 			monochrome = false;
 			file_format = {
@@ -4147,65 +4323,12 @@ function sanity_check_blob(blob, okay_callback, magic_number_bytes, magic_wanted
 	}
 }
 
-/**
- * @param {boolean} from_current_document
- */
-function show_multi_user_setup_dialog(from_current_document) {
-	const $w = $DialogWindow();
-	$w.title("Multi-User Setup").addClass("horizontal-buttons");
-	$w.$main.html(`
-		${from_current_document ? "<p>This will make the current document public.</p>" : ""}
-		<p>
-			<!-- Choose a name for the multi-user session, included in the URL for sharing: -->
-			Enter the session name that will be used in the URL for sharing:
-		</p>
-		<p>
-			<label>
-				<span class="partial-url-label">jspaint.app/#session:</span>
-				<input
-					type="text"
-					id="session-name"
-					aria-label="session name"
-					pattern="[-0-9A-Za-z\\u00c0-\\u00d6\\u00d8-\\u00f6\\u00f8-\\u02af\\u1d00-\\u1d25\\u1d62-\\u1d65\\u1d6b-\\u1d77\\u1d79-\\u1d9a\\u1e00-\\u1eff\\u2090-\\u2094\\u2184-\\u2184\\u2488-\\u2490\\u271d-\\u271d\\u2c60-\\u2c7c\\u2c7e-\\u2c7f\\ua722-\\ua76f\\ua771-\\ua787\\ua78b-\\ua78c\\ua7fb-\\ua7ff\\ufb00-\\ufb06]+"
-					title="Numbers, letters, and hyphens are allowed."
-					class="inset-deep"
-				>
-			</label>
-		</p>
-	`);
-	const $session_name = $w.$main.find("#session-name");
-	$w.$main.css({ maxWidth: "500px" });
-	$w.$Button("Start", () => {
-		let name = String($session_name.val()).trim();
-
-		if (name == "") {
-			show_error_message("The session name cannot be empty.");
-		} else if ($session_name.is(":invalid")) {
-			show_error_message("The session name must be made from only numbers, letters, and hyphens.");
-		} else {
-			if (from_current_document) {
-				change_url_param("session", name);
-			} else {
-				// @TODO: load new empty session in the same browser tab
-				// (or at least... keep settings like vertical-color-box-mode?)
-				window.open(`${location.origin}${location.pathname}#session:${name}`);
-			}
-			$w.close();
-		}
-	}, { type: "submit" });
-	$w.$Button(localize("Cancel"), () => {
-		$w.close();
-	});
-	$w.center();
-	$session_name.focus();
-}
-
 export {
 	$this_version_news,
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_load_from_url, file_new, file_open, file_print, file_save,
 	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, get_url_param, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, make_stripe_pattern, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, render_history_as_gif, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_multi_user_setup_dialog, show_news, show_resource_load_error_message, switch_to_polychrome_palette, toggle_grid,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, render_history_as_gif, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, switch_to_polychrome_palette, toggle_grid, is_svg_text,
 	toggle_thumbnail, try_exec_command, undo, undoable, update_canvas_rect, update_css_classes_for_conditional_messages, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

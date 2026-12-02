@@ -10,6 +10,10 @@ The following command takes care of linting, and bumping version numbers for the
 npm run release -- $VERSION
 ```
 
+Pushing the `v$VERSION` tag automatically builds and publishes the Docker image
+to GitHub Container Registry (`ghcr.io/kekneus373/jspaint-2d`). Stable releases
+are also published with the `latest` tag.
+
 Create a GitHub release manually if one is needed. This project no longer builds desktop installers.
 
 > [!WARNING]

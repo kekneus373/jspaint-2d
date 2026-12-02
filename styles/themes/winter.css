@@ -5,7 +5,6 @@
 :root {
 	--theme-loaded: "winter.css";
 }
-
 /* Advent calendar-style tool buttons that flip to reveal thematic pixel art for each tool */
 /* .tool-icon::before is a flap, and .tool-icon::after is an icon visible on the front of the flap, showing the classic theme's icons for usability */
 /* The .tool-icon is used to show the revealed thematic icon. */
@@ -156,18 +155,4 @@
 	.menu-item:not([aria-disabled=true]).highlight .menu-hotkey {
 		color: red;
 	}
-}
-
-/* a button to leave the Winter theme */
-button.grinch-button {
-	position: absolute;
-	bottom: 0px;
-	right: 0px;
-	width: 100px;
-	height: 179px;
-	z-index: 2;
-	background-image: url("../../images/winter/grinch-smile-spritesheet.png");
-	border: 0;
-	background-color: transparent;
-	cursor: pointer;
 }

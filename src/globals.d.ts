@@ -1,5 +1,5 @@
 // This file defines globals used in the app, for typescript.
-// Some types are installed through npm, like for jQuery and the Youtube API, so it doesn't need to be defined here,
+// Some types are installed through npm, like for jQuery, so it doesn't need to be defined here,
 // but some libraries don't have types (at least not installed), and the app uses a lot of custom globals.
 
 // I'm working on transitioning to ES Modules, but having the ES Modules
@@ -10,8 +10,10 @@
 // NOTE: IMPORTING/EXPORTING ANYTHING WILL BREAK AMBIENT DECLARATIONS
 
 declare const libtess: any;
-declare const firebase: any;
 declare const GIF: any;
+declare const ICO: {
+	decodeIco: (arrayBuffer: ArrayBuffer, mime?: string) => Promise<Array<{ width: number, height: number, bpp: number, buffer: ArrayBuffer }>>,
+};
 declare const UTIF: any;
 declare const UPNG: any;
 declare const encodeBMP: any;
@@ -128,7 +130,7 @@ interface I$Component {
 }
 // helpers.js
 declare function make_css_cursor(name: string, coords: [number, number], fallback: string): string;
-declare function make_canvas(width: number, height: number): PixelCanvas;
+declare function make_canvas(width?: number, height?: number, context_attributes?: CanvasRenderingContext2DSettings): PixelCanvas;
 declare function make_canvas(source: HTMLImageElement | HTMLCanvasElement | ImageData): PixelCanvas;
 declare function make_canvas(): PixelCanvas;
 declare const $G: JQuery<Window>;
@@ -278,9 +280,8 @@ interface Window {
 	// helpers.js
 	$G: JQuery<Window>;
 	make_canvas: {
-		(width: number, height: number): PixelCanvas,
+		(width?: number, height?: number, context_attributes?: CanvasRenderingContext2DSettings): PixelCanvas,
 		(source: HTMLImageElement | HTMLCanvasElement | ImageData): PixelCanvas,
-		(): PixelCanvas,
 	};
 	get_help_folder_icon: (file_name: string) => HTMLImageElement;
 	// functions.js
@@ -421,17 +422,6 @@ interface Window {
 	default_pencil_size: number;
 	default_stroke_size: number;
 
-	api_for_cypress_tests: {
-		reset_for_next_test: () => void;
-		selected_colors: {
-			foreground: string | CanvasPattern,
-			background: string | CanvasPattern,
-			ternary: string | CanvasPattern,
-		};
-		set_theme: (theme_file_name: string) => void;
-		$: JQueryStatic;
-	};
-
 	// app-localization.js
 	available_languages: string[];
 	loaded_localizations: (language: string, mapping: Record<string, string>) => void; // JSONP callback in the localization files
@@ -452,20 +442,13 @@ interface Window {
 	formats_unique_per_file_extension: <T extends FileFormat>(formats: T[]) => T[];
 	// sessions.js
 	new_local_session: () => void;
-	// speech-recognition.js
-	search_page_html: string; // just for debugging
-	search_page_$html: JQuery; // just for debugging
 	// image-manipulation.js
 	WEBGL_lose_context: WEBGL_lose_context | null; // just for debugging
-	// speech-recognition.js
-	untrusted_gesture: boolean;
 	// simulate-random-gestures.js
 	simulateRandomGesturesPeriodically: () => void;
 	drawRandomlySeed: number;
 	// OS-GUI's MenuBar.js
 	MenuBar: typeof MenuBar;
-	// Youtube API, used by vaporwave-fun.js, missing from @types/youtube
-	onYouTubeIframeAPIReady?: () => void;
 	// Local Font Access API
 	queryLocalFonts?: () => Promise<FontData[]>;
 	// Chrome browser detection
@@ -474,7 +457,6 @@ interface Window {
 
 // Extending OS-GUI's MenuBar API
 interface OSGUIMenuItem {
-	speech_recognition?: string[];
 	emoji_icon?: string;
 }
 
@@ -675,7 +657,6 @@ type ToolID =
 interface Tool {
 	id: ToolID,
 	name: string,
-	speech_recognition: string[],
 	help_icon: string,
 	description: string,
 	cursor: Parameters<typeof make_css_cursor>,
@@ -876,19 +857,6 @@ interface ImageInfo {
 /** It's up to the user of the API to define this; could be parametrized in a better version of the JS Paint API. */
 type UserFileHandle = any;
 
-interface VoiceCommand {
-	match_text: string,
-	exec: () => void,
-	// for sorting
-	prioritize?: boolean,
-	// extra info for test assertions
-	type?: string,
-	tool_id?: ToolID,
-	sketch_subject?: string,
-	vector?: { x: number, y: number },
-	size?: number,
-}
-
 // Fullscreen API vendor prefixes
 interface Document {
 	webkitFullscreenElement?: Document["fullscreenElement"];
@@ -905,27 +873,4 @@ interface HTMLElement {
 	webkitRequestFullscreen?: typeof HTMLElement.prototype.requestFullscreen;
 	mozRequestFullScreen?: typeof HTMLElement.prototype.requestFullscreen;
 	msRequestFullscreen?: typeof HTMLElement.prototype.requestFullscreen;
-}
-
-// Discord Embedded App SDK
-// Copied from:
-// https://github.com/discord/embedded-app-sdk/blob/49d23756144ebf36a5735bd7f161aae6cb359939/examples/react-colyseus/packages/client/src/types.tsx#L13C1-L31C2
-interface IGuildsMembersRead {
-	roles: string[];
-	nick: string | null;
-	avatar: string | null;
-	premium_since: string | null;
-	joined_at: string;
-	is_pending: boolean;
-	pending: boolean;
-	communication_disabled_until: string | null;
-	user: {
-		id: string;
-		username: string;
-		avatar: string | null;
-		discriminator: string;
-		public_flags: number;
-	};
-	mute: boolean;
-	deaf: boolean;
 }

@@ -9,7 +9,7 @@ if (version !== require("../../package.json").version) {
 	console.error("VERSION env var does not match package.json version");
 	process.exit(1);
 }
-const filesWithDownloadLinks = ["README.md", "index.html", "about.html"];
+const filesWithDownloadLinks = ["README.md", "index.html"];
 const releaseDownloadLinkRegex = /https:\/\/github.com\/1j01\/jspaint\/releases\/download\/[^)"'\s]*/g;
 const simpleVersionRegex = /\d+\.\d+\.\d+/g;
 const softwareVersionRegex = /("softwareVersion": ?")[^"]*(")/g;

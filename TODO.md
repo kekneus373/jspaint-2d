@@ -9,82 +9,21 @@
 * Add topics
 	* In "Tips and Tricks" (which is just a lame section)
 	* Transparency
-	* Multi-user / collaboration / "To share the document On-Line" or whatever
 * Index
 * Search
 * Keyboard support
 
-* Interactive tutorials?
-	* Possibly hosted by Clippy, with [ClippyJS](https://www.smore.com/clippy-js)
-	* Links the cat has a good "GetArtsy" animation, which would be good to use especially if talking about stamping and smearing selections
-	* Highlight elements on the page
-	* Be sure to cover undo/redo, and file saving
-
-### Visual
-
-* Fill bucket and airbrush cursors are supposed to invert the background in parts. This is not possible with `.png` files. Microsoft Edge also apparently requires `.cur` files for custom cursors. I already have `.cur` files in the repo for the modern theme (unused), and extracted (outside the repo) for the classic theme. I just need to copy them, rename them semantically, use them, and do some testing to see if format fallbacks work as expected.
-
 ### Extended editing
 
-* Optional fill tolerance (slider that you enable from a settings menu?)
-
-* Transparency
-	* Color opacity slider
-	* Toggle between blend and copy (overwrite) modes
-	* Maybe equivalize any rgba(X, X, X, 0) in fill algorithm?
-	There'd still be the possibility of 1/255th opacity pixels,
-	but if you're creating colors from the combination of a color picker and an opacity slider,
-	you might naturally introduce differing zero-opacity color values a lot.
-
 * Documents with multiple sub-images
-	* Component to switch between sub-images
-	* Handle undo/redo for sub-images
-	* Animated GIFs
-		* Transparency ([jnordberg/gif.js issue #5](https://github.com/jnordberg/gif.js/issues/5))
-	* Animated Transparent APNGs
-		* APNG Library: [UPNG.js](https://github.com/photopea/UPNG.js/) (already used for loading/saving PNGs)
-	* Multi-size Icons
-		* Windows ICO ([jBinary can read](https://jdataview.github.io/jBinary.Repo/demo/#ico) and presumably write ICO files)
-		* Mac ICNS
 	* Layered images
-		* Photoshop PSD ([via psd.js](https://github.com/samccone/psd.js)
-		* OpenRaster ORA ([via ora.js](https://github.com/zsgalusz/ora.js))
-	* Paged Images
-		* PDF (via [pdf.js](https://github.com/mozilla/pdf.js)) (single page already supported)
-		* DjVu (via [djvu.js](https://djvu.js.org/))
-		* TIFF (via [utif.js](https://github.com/photopea/UTIF.js/)) (single page/frame already supported)
+		* Photoshop PSD ([via psd.js](https://github.com/meltingice/psd.js))
+		* Gimp XCF ([via xcfreader](https://github.com/andimclean/xcfreader))
 
-* Online (multi-user) and local (single-user) sessions
-	* See [sessions.js](src/sessions.js)
-	* Issues
-		* There's no conflict resolution; user edits revert other user edits
-		* It's not eventually consistent
-		* Cursors from other users that go outside the parent can cause the page to be scrollable
-
-* Symmetry, tesselation, painting texture on 3D models, and even an infinite canvas, all could be done with a shared system 
-	* For symmetry and tesselation, [geometry can be generated](), and then it can work the same as painting on a 3D model
-	* An infinite canvas engine would generate simple square geometry, but would require support for multiple editable textures (also useful for 3D models)
-		* And of course layers and animations and multi-size icons need a similar system (multiple sub-images)
-	* For 3D model painting, it's important to note there's a few different possible approaches.
-		1. UV-dynamic, like [Chameleon](https://www-ui.is.s.u-tokyo.ac.jp/~takeo/chameleon/chameleon.htm) & [Chameleon.js](https://tomtung.github.io/chameleon.js/) (can adapt texture resolution as you paint)
-		2. UV-static
-			1. Ray tracing the pointer to find texture coordinates (gives texture coordinate space scaled result by default)
-			2. Screen-space drawing (gives screen space scaled result by default); I saw a good medium post or two about this
-	* Also, some approaches might not extend to tesselation and symmetry. ["Very important, this means that we assume our uv has no overlapping triangles. So no \[tileable\] textures."](https://shahriyarshahrabi.medium.com/mesh-texture-painting-in-unity-using-shaders-8eb7fc31221c)
-	* Existing 3D texturing systems:
-		* Closed source project: https://discourse.threejs.org/t/a-fully-fledged-texture-painter-for-the-web/15678/16
-		* Open source project with adaptive UVs: https://tomtung.github.io/chameleon.js/
-		* Open source project with adaptive and static UV modes, for both painting and sculpting: https://github.com/stephomi/sculptgl (check Dynamic Topology > Activated)
-
-* Save text and record transformations so the image can be saved as
-SVG (or HTML?) with invisible selectable transformed text elements?
-	* Every time you move a selection, duplicate the text and create a clip-path for both parts?
-		* Make only one of them audible for screen-readers
-
+* Save text and record transformations so the image can be saved as some type of XML (like LibreOffice Draw does)
 
 ### Device support
 
-* Prevent text selection in buttons and history entries
 * Enlarge menus on touch devices
 * Enlarge window titlebar close buttons on touch devices
 * Magnifier: on touchscreens, wait until pointerup to zoom
@@ -134,25 +73,8 @@ SVG (or HTML?) with invisible selectable transformed text elements?
 		* There's supposed to be a mapping between color values and pattern fills, used by the text tool and for the palette when switching between modes (colors should be kept between going to black and white mode and back)
 
 
-### Also
-
-* Anything marked `@TODO` or `@FIXME` in the source code
-
-
-* See [Issues on GitHub](https://github.com/1j01/jspaint/issues)
-
-
-* CSS
-	* DRY, especially button styles, with [os-gui](https://github.com/1j01/os-gui)
-	* Clearer `z-index` handling, maybe with CSS variables?
-
+### Anything marked `@TODO` or `@FIXME` in the source code
 
 * JS
 	* Organize things into files better; "functions.js" is like ONE step above saying "code.js"
 	* `$ToolWindow` has a `$Button` facility; `$DialogWindow` overrides it with essentially a better one; now there's `showMessageBox` too! and `$ToolWindow` is a wrapper for OS-GUI's `$Window`, and should be removed at some point; btw, should `show_error_message` functionality be folded into `showMessageBox`?
-	* Make code clearer / improve code quality
-		* https://codeclimate.com/github/1j01/jspaint
-
-
-* Images
-	* Use a shared sprite sheet per theme (and optimize it I guess)

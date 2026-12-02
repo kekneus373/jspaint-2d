@@ -28,7 +28,7 @@ See [**Development Setup**](./README.md#Development-Setup) on the readme.
 ### Project Structure
 
 - `index.html` and `app.js` are the main entry points for the app.
-- `functions.js` has functions that shouldn't own any global state, altho they very much modify global state, and there may be a few stateful global variables defined in there.
+- `functions.js` has functions that shouldn't own any global state, although they very much modify global state, and there may be a few stateful global variables defined in there.
 - The project uses [jQuery](https://jquery.com/), and a convention of prefixing variables that hold jQuery objects with `$`
 	- There are also some weird pseudo-classes like `$ColorBox` which extend and return jQuery objects. I don't recommend this pattern for new code.
 - Menu code and windowing code lives in the [os-gui](https://github.com/1j01/os-gui) project.

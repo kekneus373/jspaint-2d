@@ -1,6 +1,5 @@
 // @ts-check
-/* global $Window, localize */
-// import { localize } from "./app-localization.js";
+/* global $Window */
 import { show_error_message } from "./functions.js";
 import { $G, E } from "./helpers.js";
 import { showMessageBox } from "./msgbox.js";
@@ -12,7 +11,7 @@ function show_help() {
 		return;
 	}
 	$help_window = open_help_viewer({
-		title: localize("Paint Help"),
+		title: "Paint Help",
 		root: "help",
 		contentsFile: "help/mspaint.hhc",
 	}).$help_window;
@@ -257,18 +256,12 @@ function open_help_viewer(options) {
 				renderItem(li, null);
 			});
 		}, (error) => {
-			show_error_message(`${localize("Failed to launch help.")} Failed to read ${options.contentsFile}.`, error);
+			show_error_message(`Failed to launch help. Failed to read ${options.contentsFile}.`, error);
 		});
 	}, (_error) => {
 		// access to error message is not allowed either, basically
 		if (location.protocol === "file:") {
 			showMessageBox({
-				// <p>${localize("Failed to launch help.")}</p>
-				// but it's already launched at this point
-
-				// what's a good tutorial for starting a web server?
-				// https://gist.github.com/willurd/5720255 - impressive list, but not a tutorial
-				// https://attacomsian.com/blog/local-web-server - OK, good enough
 				messageHTML: `
 					<p>Help is not available when running from the <code>file:</code> protocol.</p>
 					<p>To use this feature, <a href="https://attacomsian.com/blog/local-web-server">start a web server</a>.</p>
@@ -276,22 +269,13 @@ function open_help_viewer(options) {
 				iconID: "error",
 			});
 		} else {
-			show_error_message(`${localize("Failed to launch help.")} ${localize("Access to %1 was denied.", options.contentsFile)}`);
+			show_error_message(`Failed to launch help. Access to ${options.contentsFile} was denied.`);
 		}
 	});
 
-	// @TODO: keyboard accessability
-	// $help_window.on("keydown", (e)=> {
-	// 	switch(e.keyCode){
-	// 		case 37:
-	// 			show_error_message("MOVE IT");
-	// 			break;
-	// 	}
-	// });
-	// var task = new Task($help_window);
-	var task = {};
-	task.$help_window = $help_window;
-	return task;
+	return {
+		$help_window,
+	};
 }
 
 
@@ -373,25 +357,6 @@ function $Iframe(options) {
 				window.applyTheme(window.themeCSSProperties, iframe.contentDocument.documentElement);
 			}
 
-			// on Wayback Machine, and iframe's url not saved yet
-			if (iframe.contentDocument.querySelector("#error #livewebInfo.available")) {
-				var message = document.createElement("div");
-				message.style.position = "absolute";
-				message.style.left = "0";
-				message.style.right = "0";
-				message.style.top = "0";
-				message.style.bottom = "0";
-				message.style.background = "#c0c0c0";
-				message.style.color = "#000";
-				message.style.padding = "50px";
-				iframe.contentDocument.body.appendChild(message);
-				message.innerHTML = `<a target="_blank">Save this url in the Wayback Machine</a>`;
-				message.querySelector("a").href =
-					"https://web.archive.org/save/https://98.js.org/" +
-					iframe.src.replace(/.*https:\/\/98.js.org\/?/, "");
-				message.querySelector("a").style.color = "blue";
-			}
-
 			var $contentWindow = $(iframe.contentWindow);
 			$contentWindow.on("pointerdown click", function () {
 				iframe.$window?.focus();
@@ -410,16 +375,10 @@ function $Iframe(options) {
 				$("body").removeClass("dragging");
 				$iframe.css("pointer-events", "");
 			});
-			// $("iframe").css("pointer-events", ""); is called elsewhere.
-			// Otherwise iframes would get stuck in this interaction mode
 
 			iframe.contentWindow.close = function () {
 				iframe.$window?.close();
 			};
-			// @TODO: hook into saveAs (a la FileSaver.js) and another function for opening files
-			// iframe.contentWindow.saveAs = function(){
-			// 	saveAsDialog();
-			// };
 
 		} catch (error) {
 			console.log("Failed to reach into iframe; got", error);
@@ -438,62 +397,13 @@ function $Iframe(options) {
 	return $iframe;
 }
 
-// function $IframeWindow(options) {
-
-// 	var $win = $Window(options);
-
-// 	var $iframe = $win.$iframe = $Iframe({ src: options.src });
-// 	$win.$content.append($iframe);
-// 	var iframe = $win.iframe = $iframe[0];
-// 	// @TODO: should I instead of having iframe.$window, have something like get$Window?
-// 	// Where all is $window needed?
-// 	// I know it's used from within the iframe contents as frameElement.$window
-// 	iframe.$window = $win;
-
-// 	$win.on("close", function () {
-// 		$iframe.destroy();
-// 	});
-// 	$win.onFocus($iframe.focus_contents);
-
-// 	$iframe.on("load", function () {
-// 		$win.show();
-// 		$win.focus();
-// 		// $iframe.focus_contents();
-// 	});
-
-// 	$win.setInnerDimensions = ({ width, height }) => {
-// 		const width_from_frame = $win.width() - $win.$content.width();
-// 		const height_from_frame = $win.height() - $win.$content.height();
-// 		$win.css({
-// 			width: width + width_from_frame,
-// 			height: height + height_from_frame + 21,
-// 		});
-// 	};
-// 	$win.setInnerDimensions({
-// 		width: (options.innerWidth || 640),
-// 		height: (options.innerHeight || 380),
-// 	});
-// 	$win.$content.css({
-// 		display: "flex",
-// 		flexDirection: "column",
-// 	});
-
-// 	// @TODO: cascade windows
-// 	$win.center();
-// 	$win.hide();
-
-// 	return $win;
-// }
-
 // Fix dragging things (i.e. windows) over iframes (i.e. other windows)
 // (when combined with a bit of css, .dragging iframe { pointer-events: none; })
 // (and a similar thing in $IframeWindow)
 $(window).on("pointerdown", function () {
-	//console.log(e.type);
 	$("body").addClass("dragging");
 });
 $(window).on("pointerup dragend blur", function (e) {
-	//console.log(e.type);
 	if (e.type === "blur") {
 		if (document.activeElement.tagName.match(/iframe/i)) {
 			return;

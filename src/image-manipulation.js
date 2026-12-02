@@ -6,7 +6,7 @@
 import { cancel, deselect, detect_monochrome, show_error_message, undoable, update_title } from "./functions.js";
 import { $G, TAU, get_help_folder_icon, get_rgba_from_color, make_canvas, memoize_synchronous_function } from "./helpers.js";
 
-const fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
+const default_fill_threshold = 1; // 1 is just enough for a workaround for Brave browser's farbling: https://github.com/1j01/jspaint/issues/184
 
 /**
  * Calculates the canvas size required for a brush based on the brush size and shape.
@@ -380,8 +380,11 @@ function bresenham_dense_line(x1, y1, x2, y2, callback) {
  * @param {number} fill_g - The green component of the fill color (0-255).
  * @param {number} fill_b - The blue component of the fill color (0-255).
  * @param {number} fill_a - The alpha component of the fill color (0-255).
+ * @param {number} [tolerance=default_fill_threshold] - Per-channel color match tolerance (0-255).
+ * @param {number} [opacity=1] - Fill opacity (0-1).
+ * @param {"blend" | "copy"} [composite_mode="blend"]
  */
-function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g, fill_b, fill_a) {
+function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g, fill_b, fill_a, tolerance = default_fill_threshold, opacity = 1, composite_mode = "blend") {
 
 	// @TODO: split up processing in case it takes too long?
 	// progress bar and abort button (outside of image-manipulation.js)
@@ -392,30 +395,19 @@ function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g
 	// maybe do something fancier like special-casing large chunks of single-color image
 	// (octree? or just have a higher level stack of chunks to fill and check at if a chunk is homogeneous)
 
-	const c_width = main_canvas.width;
-	const c_height = main_canvas.height;
-	start_x = Math.max(0, Math.min(Math.floor(start_x), c_width));
-	start_y = Math.max(0, Math.min(Math.floor(start_y), c_height));
+	const c_width = ctx.canvas.width;
+	const c_height = ctx.canvas.height;
+	start_x = Math.max(0, Math.min(Math.floor(start_x), c_width - 1));
+	start_y = Math.max(0, Math.min(Math.floor(start_y), c_height - 1));
 	const stack = [[start_x, start_y]];
-	const id = ctx.getImageData(0, 0, c_width, c_height);
+	const source_id = ctx.getImageData(0, 0, c_width, c_height);
+	const result_id = new ImageData(new Uint8ClampedArray(source_id.data), c_width, c_height);
+	const filled_pixels = new Uint8Array(c_width * c_height);
 	let pixel_pos = (start_y * c_width + start_x) * 4;
-	const start_r = id.data[pixel_pos + 0];
-	const start_g = id.data[pixel_pos + 1];
-	const start_b = id.data[pixel_pos + 2];
-	const start_a = id.data[pixel_pos + 3];
-
-	// @TODO: Allow flood-filling colors similar within fill threshold.
-	// Right now it will cause an infinite loop if we don't stop early in this case.
-	// As of writing, the fill threshold is very low, so this problem is unlikely to be noticed,
-	// but it would be nice as a user-configurable option.
-	if (
-		Math.abs(fill_r - start_r) <= fill_threshold &&
-		Math.abs(fill_g - start_g) <= fill_threshold &&
-		Math.abs(fill_b - start_b) <= fill_threshold &&
-		Math.abs(fill_a - start_a) <= fill_threshold
-	) {
-		return;
-	}
+	const start_r = source_id.data[pixel_pos + 0];
+	const start_g = source_id.data[pixel_pos + 1];
+	const start_b = source_id.data[pixel_pos + 2];
+	const start_a = source_id.data[pixel_pos + 3];
 
 	while (stack.length) {
 		let new_pos;
@@ -467,26 +459,31 @@ function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g
 				}
 			}
 
-			pixel_pos += c_width * 4;
 		}
 	}
-	ctx.putImageData(id, 0, 0);
+	for (let pixel_index = 0; pixel_index < filled_pixels.length; pixel_index++) {
+		if (!filled_pixels[pixel_index]) {
+			continue;
+		}
+		const i = pixel_index * 4;
+		composite_fill_pixel(result_id.data, i, fill_r, fill_g, fill_b, fill_a, opacity, composite_mode);
+	}
+	ctx.putImageData(result_id, 0, 0);
 
 	function should_fill_at(pixel_pos) {
 		return (
+			// Don't revisit pixels already painted.
+			filled_pixels[pixel_pos / 4] === 0 &&
 			// matches start color (i.e. region to fill)
-			Math.abs(id.data[pixel_pos + 0] - start_r) <= fill_threshold &&
-			Math.abs(id.data[pixel_pos + 1] - start_g) <= fill_threshold &&
-			Math.abs(id.data[pixel_pos + 2] - start_b) <= fill_threshold &&
-			Math.abs(id.data[pixel_pos + 3] - start_a) <= fill_threshold
+			Math.abs(source_id.data[pixel_pos + 0] - start_r) <= tolerance &&
+			Math.abs(source_id.data[pixel_pos + 1] - start_g) <= tolerance &&
+			Math.abs(source_id.data[pixel_pos + 2] - start_b) <= tolerance &&
+			Math.abs(source_id.data[pixel_pos + 3] - start_a) <= tolerance
 		);
 	}
 
 	function do_fill_at(pixel_pos) {
-		id.data[pixel_pos + 0] = fill_r;
-		id.data[pixel_pos + 1] = fill_g;
-		id.data[pixel_pos + 2] = fill_b;
-		id.data[pixel_pos + 3] = fill_a;
+		filled_pixels[pixel_pos / 4] = 1;
 	}
 }
 
@@ -497,18 +494,117 @@ function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g
  * @param {number} start_x - The x-coordinate of the starting point of the region.
  * @param {number} start_y - The y-coordinate of the starting point of the region.
  * @param {string | CanvasPattern} swatch - The color or pattern to fill the region with.
+ * @param {number} [tolerance_percent=0.4] - Per-channel color match tolerance (0-100%).
+ * @param {number} [opacity=1] - Fill opacity (0-1).
+ * @param {"blend" | "copy"} [composite_mode="blend"]
  */
-function draw_fill(ctx, start_x, start_y, swatch) {
+function draw_fill(ctx, start_x, start_y, swatch, tolerance_percent = 0.4, opacity = 1, composite_mode = "blend") {
+	const tolerance = Math.max(default_fill_threshold, Math.round(tolerance_percent * 255 / 100));
 	if (typeof swatch === "string") {
 		const fill_rgba = get_rgba_from_color(swatch);
-		draw_fill_without_pattern_support(ctx, start_x, start_y, fill_rgba[0], fill_rgba[1], fill_rgba[2], fill_rgba[3]);
+		draw_fill_without_pattern_support(ctx, start_x, start_y, fill_rgba[0], fill_rgba[1], fill_rgba[2], fill_rgba[3], tolerance, opacity, composite_mode);
 	} else {
 		const source_canvas = ctx.canvas;
 		const fill_canvas = make_canvas(source_canvas.width, source_canvas.height);
-		draw_fill_separately(ctx, fill_canvas.ctx, start_x, start_y, 255, 255, 255, 255);
+		draw_fill_separately(ctx, fill_canvas.ctx, start_x, start_y, 255, 255, 255, 255, tolerance);
+		const mask_id = fill_canvas.ctx.getImageData(0, 0, source_canvas.width, source_canvas.height);
 		replace_colors_with_swatch(fill_canvas.ctx, swatch, 0, 0);
-		ctx.drawImage(fill_canvas, 0, 0);
+		const source_id = fill_canvas.ctx.getImageData(0, 0, source_canvas.width, source_canvas.height);
+		const result_id = ctx.getImageData(0, 0, source_canvas.width, source_canvas.height);
+		for (let i = 0; i < source_id.data.length; i += 4) {
+			if (mask_id.data[i + 3] > 0) {
+				composite_fill_pixel(result_id.data, i, source_id.data[i], source_id.data[i + 1], source_id.data[i + 2], source_id.data[i + 3], opacity, composite_mode);
+			}
+		}
+		ctx.putImageData(result_id, 0, 0);
 	}
+}
+
+function composite_fill_pixel(dest_data, index, source_r, source_g, source_b, source_alpha, opacity, composite_mode) {
+	const alpha = source_alpha / 255 * opacity;
+	if (composite_mode === "copy") {
+		dest_data[index + 0] = source_r;
+		dest_data[index + 1] = source_g;
+		dest_data[index + 2] = source_b;
+		dest_data[index + 3] = alpha * 255;
+		return;
+	}
+	const dest_alpha = dest_data[index + 3] / 255;
+	const out_alpha = alpha + dest_alpha * (1 - alpha);
+	if (out_alpha === 0) {
+		dest_data[index + 0] = 0;
+		dest_data[index + 1] = 0;
+		dest_data[index + 2] = 0;
+		dest_data[index + 3] = 0;
+		return;
+	}
+	dest_data[index + 0] = (source_r * alpha + dest_data[index + 0] * dest_alpha * (1 - alpha)) / out_alpha;
+	dest_data[index + 1] = (source_g * alpha + dest_data[index + 1] * dest_alpha * (1 - alpha)) / out_alpha;
+	dest_data[index + 2] = (source_b * alpha + dest_data[index + 2] * dest_alpha * (1 - alpha)) / out_alpha;
+	dest_data[index + 3] = out_alpha * 255;
+}
+
+/**
+ * Draws a canvas layer with the selected alpha compositing behavior.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {HTMLCanvasElement} source_canvas
+ * @param {number} x
+ * @param {number} y
+ * @param {number} opacity
+ * @param {"blend" | "copy"} composite_mode
+ */
+function composite_canvas_layer(ctx, source_canvas, x, y, opacity, composite_mode) {
+	if (composite_mode === "blend") {
+		ctx.save();
+		ctx.globalAlpha = opacity;
+		ctx.globalCompositeOperation = "source-over";
+		try {
+			ctx.drawImage(source_canvas, x, y);
+		} finally {
+			ctx.restore();
+		}
+		return;
+	}
+
+	let layer_canvas = source_canvas;
+	let layer_x = x;
+	let layer_y = y;
+	if (!Number.isInteger(x) || !Number.isInteger(y)) {
+		const positioned_canvas = make_canvas(ctx.canvas.width, ctx.canvas.height);
+		positioned_canvas.ctx.drawImage(source_canvas, x, y);
+		layer_canvas = positioned_canvas;
+		layer_x = 0;
+		layer_y = 0;
+	}
+	const source_ctx = layer_canvas.getContext("2d");
+	if (!source_ctx) {
+		throw new Error("Could not get a 2D context for the drawing layer.");
+	}
+	const source_id = source_ctx.getImageData(0, 0, layer_canvas.width, layer_canvas.height);
+	const dest_id = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+	for (let source_y = 0; source_y < layer_canvas.height; source_y++) {
+		const dest_y = source_y + layer_y;
+		if (dest_y < 0 || dest_y >= ctx.canvas.height) {
+			continue;
+		}
+		for (let source_x = 0; source_x < layer_canvas.width; source_x++) {
+			const dest_x = source_x + layer_x;
+			if (dest_x < 0 || dest_x >= ctx.canvas.width) {
+				continue;
+			}
+			const source_index = (source_y * layer_canvas.width + source_x) * 4;
+			const alpha = source_id.data[source_index + 3];
+			if (alpha === 0) {
+				continue;
+			}
+			const dest_index = (dest_y * ctx.canvas.width + dest_x) * 4;
+			dest_id.data[dest_index + 0] = source_id.data[source_index + 0];
+			dest_id.data[dest_index + 1] = source_id.data[source_index + 1];
+			dest_id.data[dest_index + 2] = source_id.data[source_index + 2];
+			dest_id.data[dest_index + 3] = alpha * opacity;
+		}
+	}
+	ctx.putImageData(dest_id, 0, 0);
 }
 
 /**
@@ -522,16 +618,16 @@ function draw_fill(ctx, start_x, start_y, swatch) {
  * @param {number} fill_g - The green component of the fill color (0-255).
  * @param {number} fill_b - The blue component of the fill color (0-255).
  * @param {number} fill_a - The alpha component of the fill color (0-255).
- * @throws {Error} If filling with an alpha of zero, which is not supported.
+ * @param {number} [tolerance=default_fill_threshold] - Per-channel color match tolerance (0-255).
  */
-function draw_fill_separately(source_ctx, dest_ctx, start_x, start_y, fill_r, fill_g, fill_b, fill_a) {
+function draw_fill_separately(source_ctx, dest_ctx, start_x, start_y, fill_r, fill_g, fill_b, fill_a, tolerance = default_fill_threshold) {
 	if (fill_a === 0) {
 		throw new Error("Filling with alpha of zero is not supported. Zero alpha is used for detecting whether a pixel has been visited.");
 	}
-	const c_width = main_canvas.width;
-	const c_height = main_canvas.height;
-	start_x = Math.max(0, Math.min(Math.floor(start_x), c_width));
-	start_y = Math.max(0, Math.min(Math.floor(start_y), c_height));
+	const c_width = source_ctx.canvas.width;
+	const c_height = source_ctx.canvas.height;
+	start_x = Math.max(0, Math.min(Math.floor(start_x), c_width - 1));
+	start_y = Math.max(0, Math.min(Math.floor(start_y), c_height - 1));
 	const stack = [[start_x, start_y]];
 	const source_id = source_ctx.getImageData(0, 0, c_width, c_height);
 	const dest_id = dest_ctx.getImageData(0, 0, c_width, c_height);
@@ -591,7 +687,6 @@ function draw_fill_separately(source_ctx, dest_ctx, start_x, start_y, fill_r, fi
 				}
 			}
 
-			pixel_pos += c_width * 4;
 		}
 	}
 	dest_ctx.putImageData(dest_id, 0, 0);
@@ -602,10 +697,10 @@ function draw_fill_separately(source_ctx, dest_ctx, start_x, start_y, fill_r, fi
 			dest_id.data[pixel_pos + 3] === 0 &&
 			// and matches start color (i.e. region to fill)
 			(
-				Math.abs(source_id.data[pixel_pos + 0] - start_r) <= fill_threshold &&
-				Math.abs(source_id.data[pixel_pos + 1] - start_g) <= fill_threshold &&
-				Math.abs(source_id.data[pixel_pos + 2] - start_b) <= fill_threshold &&
-				Math.abs(source_id.data[pixel_pos + 3] - start_a) <= fill_threshold
+				Math.abs(source_id.data[pixel_pos + 0] - start_r) <= tolerance &&
+				Math.abs(source_id.data[pixel_pos + 1] - start_g) <= tolerance &&
+				Math.abs(source_id.data[pixel_pos + 2] - start_b) <= tolerance &&
+				Math.abs(source_id.data[pixel_pos + 3] - start_a) <= tolerance
 			)
 		);
 	}
@@ -643,10 +738,10 @@ function replace_color_globally(image_data, from_r, from_g, from_b, from_a, to_r
 	const { data } = image_data;
 	for (let i = 0; i < data.length; i += 4) {
 		if (
-			Math.abs(data[i + 0] - from_r) <= fill_threshold &&
-			Math.abs(data[i + 1] - from_g) <= fill_threshold &&
-			Math.abs(data[i + 2] - from_b) <= fill_threshold &&
-			Math.abs(data[i + 3] - from_a) <= fill_threshold
+			Math.abs(data[i + 0] - from_r) <= default_fill_threshold &&
+			Math.abs(data[i + 1] - from_g) <= default_fill_threshold &&
+			Math.abs(data[i + 2] - from_b) <= default_fill_threshold &&
+			Math.abs(data[i + 3] - from_a) <= default_fill_threshold
 		) {
 			data[i + 0] = to_r;
 			data[i + 1] = to_g;
@@ -671,10 +766,10 @@ function find_color_globally(source_image_data, dest_image_data, find_r, find_g,
 	const dest_data = dest_image_data.data;
 	for (let i = 0; i < source_data.length; i += 4) {
 		if (
-			Math.abs(source_data[i + 0] - find_r) <= fill_threshold &&
-			Math.abs(source_data[i + 1] - find_g) <= fill_threshold &&
-			Math.abs(source_data[i + 2] - find_b) <= fill_threshold &&
-			Math.abs(source_data[i + 3] - find_a) <= fill_threshold
+			Math.abs(source_data[i + 0] - find_r) <= default_fill_threshold &&
+			Math.abs(source_data[i + 1] - find_g) <= default_fill_threshold &&
+			Math.abs(source_data[i + 2] - find_b) <= default_fill_threshold &&
+			Math.abs(source_data[i + 3] - find_a) <= default_fill_threshold
 		) {
 			dest_data[i + 0] = 255;
 			dest_data[i + 1] = 255;
@@ -1497,7 +1592,6 @@ export function init_webgl_stuff() {
 		clamp_brush_sizes();
 
 		warning_tid = setTimeout(() => {
-			// TODO: reload button for Electron app
 			show_error_message("The WebGL context was lost. You may need to refresh the web page, or restart your computer.");
 		}, 3000);
 	}, false);
@@ -1781,7 +1875,7 @@ export function draw_with_swatch(ctx, x_min, y_min, x_max, y_max, swatch, callba
 }
 
 export {
-	apply_image_transformation, bresenham_dense_line, bresenham_line, compute_bezier, draw_bezier_curve, draw_bezier_curve_without_pattern_support, draw_ellipse, draw_fill,
+	apply_image_transformation, bresenham_dense_line, bresenham_line, composite_canvas_layer, compute_bezier, draw_bezier_curve, draw_bezier_curve_without_pattern_support, draw_ellipse, draw_fill,
 	draw_fill_separately, draw_fill_without_pattern_support, draw_grid, draw_line, draw_line_without_pattern_support, draw_noncontiguous_fill,
 	draw_noncontiguous_fill_separately, draw_noncontiguous_fill_without_pattern_support, draw_quadratic_curve, draw_rounded_rectangle, find_color_globally, flip_horizontal,
 	flip_vertical, get_brush_canvas_size, get_circumference_points_for_brush, invert_monochrome, invert_rgb, render_brush, replace_color_globally, replace_colors_with_swatch, rotate, stamp_brush_canvas, stretch_and_skew, threshold_black_and_white, update_brush_for_drawing_lines

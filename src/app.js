@@ -1,24 +1,22 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
-/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, MenuBar:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
-/* global AccessKeys, current_history_node, default_airbrush_size, default_brush_shape, default_brush_size, default_canvas_height, default_canvas_width, default_eraser_size, default_magnification, default_pencil_size, default_stroke_size, enable_fs_access_api, file_name, get_direction, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, transparency */
+/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, button:writable, ctrl:writable, drawing_composite_mode, drawing_opacity, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, MenuBar:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
+/* global AccessKeys, current_history_node, default_canvas_height, default_canvas_width, default_magnification, enable_fs_access_api, file_name, get_direction, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, transparency */
 
 import { $ColorBox } from "./$ColorBox.js";
 import { $ToolBox } from "./$ToolBox.js";
 import { Handles } from "./Handles.js";
-// import { get_direction, localize } from "./app-localization.js";
 import { default_palette, get_winter_palette } from "./color-data.js";
 import { image_formats } from "./file-format-data.js";
-import { $this_version_news, cancel, change_some_url_params, change_url_param, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_tool_by_id, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, render_history_as_gif, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, save_as_prompt, select_all, select_tool, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
+import { $this_version_news, cancel, change_some_url_params, change_url_param, clear, confirm_overwrite_capability, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_new, file_open, file_save, file_save_as, get_tool_by_id, get_uris, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, is_svg_text, load_image_from_uri, make_or_update_undoable, open_from_file, paste, paste_image_from_file, redo, render_history_as_gif, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, save_as_prompt, select_all, select_tool, select_tools, set_magnification, show_document_history, show_error_message, show_news, show_resource_load_error_message, toggle_grid, undo, update_canvas_rect, update_disable_aa, update_helper_layer, update_magnified_canvas_size, view_bitmap, write_image_file } from "./functions.js";
 import { show_help } from "./help.js";
-import { $G, E, TAU, get_file_extension, get_help_folder_icon, is_discord_embed, make_canvas, to_canvas_coords } from "./helpers.js";
+import { $G, E, TAU, get_file_extension, get_help_folder_icon, make_canvas, to_canvas_coords } from "./helpers.js";
 import { init_webgl_stuff, rotate } from "./image-manipulation.js";
 import { menus } from "./menus.js";
 import { showMessageBox } from "./msgbox.js";
 import { stopSimulatingGestures } from "./simulate-random-gestures.js";
-import { disable_speech_recognition, enable_speech_recognition, trace_and_sketch_stop } from "./speech-recognition.js";
 import { localStore } from "./storage.js";
-import { get_theme, set_theme } from "./theme.js";
+import { get_theme } from "./theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, tools } from "./tools.js";
 
 // #region Exports
@@ -71,13 +69,7 @@ window.systemHookDefaults = {
 		// In particular, some formats are ambiguous with the file name, e.g. different bit depths of BMP files.
 		// So, it's a tradeoff with the benefit of overwriting on Save.
 		// https://developer.mozilla.org/en-US/docs/Web/API/Window/showSaveFilePicker
-		// Also, if you're using Speech Recognition,
-		// `showSaveFilePicker` fails based on a notion of it not being a "user gesture".
-		// `saveAs` will likely also fail on the same basis,
-		// but at least in chrome, there's a "Downloads Blocked" icon with a popup where you can say Always Allow.
-		// I can't detect when it's allowed or blocked, but `saveAs` has a better chance of working,
-		// so for Speech Recognition, I set a global flag temporarily to disable File System Access API (window.untrusted_gesture).
-		if (window.showSaveFilePicker && !window.untrusted_gesture && enable_fs_access_api) {
+		if (window.showSaveFilePicker && enable_fs_access_api) {
 			// We can't get the selected file type, not even from newHandle.getFile()
 			// so limit formats shown to a set that can all be used by their unique file extensions
 			// OR, show two dialogs, one for the format and then one for the save location.
@@ -198,12 +190,6 @@ window.systemHookDefaults = {
 		}
 	},
 	showOpenFileDialog: async ({ formats }) => {
-		if (window.untrusted_gesture) {
-			// We can't show a file picker RELIABLY.
-			// FIXME: double error message
-			show_error_message("Sorry, a file picker cannot be shown when using Speech Recognition. You must click File > Open directly with the mouse, or press Ctrl+O on the keyboard.");
-			throw new Error("can't show file picker reliably");
-		}
 		if (window.showOpenFilePicker && enable_fs_access_api) {
 			const [fileHandle] = await window.showOpenFilePicker({
 				types: formats.map((format) => {
@@ -352,13 +338,6 @@ const update_from_url_params = () => {
 			$G.triggerHandler("easy-undo-mode-toggled");
 			$G.triggerHandler("theme-load"); // signal layout change (just copying pattern thoughtlessly)
 		}
-	}
-
-	// Speech Recognition Mode
-	if (location.hash.match(/speech-recognition-mode/i)) {
-		enable_speech_recognition();
-	} else {
-		disable_speech_recognition();
 	}
 
 	// Developer helpers to compare with reference screenshots of MS Paint
@@ -937,7 +916,6 @@ $G.on("keydown", (e) => {
 			cancel();
 		}
 		stopSimulatingGestures();
-		trace_and_sketch_stop();
 	} else if (e.key === "Enter") {
 		if (selection) {
 			deselect();
@@ -1212,7 +1190,7 @@ $G.on("cut copy paste", (e) => {
 					});
 				}
 			};
-			if (!navigator.clipboard || !navigator.clipboard.write || is_discord_embed) {
+			if (!navigator.clipboard || !navigator.clipboard.write) {
 				return do_sync_clipboard_copy_or_cut();
 			}
 			try {
@@ -1226,9 +1204,25 @@ $G.on("cut copy paste", (e) => {
 			}
 		}
 	} else if (e.type === "paste") {
+		const svg_item = Array.from(cd.items).find((item) => item.type === "image/svg+xml");
+		if (svg_item) {
+			const svg_file = svg_item.getAsFile();
+			if (svg_file) {
+				paste_image_from_file(svg_file);
+			} else {
+				svg_item.getAsString((svg_text) => {
+					paste_image_from_file(new Blob([svg_text], { type: "image/svg+xml" }));
+				});
+			}
+			return;
+		}
 		for (const item of cd.items) {
 			if (item.type.match(/^text\/(?:x-data-uri|uri-list|plain)|URL$/)) {
 				item.getAsString((text) => {
+					if (is_svg_text(text)) {
+						paste_image_from_file(new Blob([text], { type: "image/svg+xml" }));
+						return;
+					}
 					const uris = get_uris(text);
 					if (uris.length > 0) {
 						load_image_from_uri(uris[0]).then((info) => {
@@ -1291,11 +1285,10 @@ localStore.get({
 const update_palette_from_theme = () => {
 	if (get_theme() === "winter.css") {
 		palette = get_winter_palette();
-		$colorbox.rebuild_palette();
 	} else {
 		palette = default_palette;
-		$colorbox.rebuild_palette();
 	}
+	$colorbox.rebuild_palette();
 };
 
 $G.on("theme-load", update_palette_from_theme);
@@ -1343,11 +1336,18 @@ function update_fill_and_stroke_colors_and_lineWidth(selected_tool) {
 function tool_go(selected_tool, event_name) {
 	update_fill_and_stroke_colors_and_lineWidth(selected_tool);
 
-	if (selected_tool[event_name]) {
-		selected_tool[event_name](main_ctx, pointer.x, pointer.y);
-	}
-	if (selected_tool.paint) {
-		selected_tool.paint(main_ctx, pointer.x, pointer.y);
+	main_ctx.save();
+	main_ctx.globalAlpha = selected_tool.id === TOOL_ERASER ? 1 : drawing_opacity;
+	main_ctx.globalCompositeOperation = "source-over";
+	try {
+		if (selected_tool[event_name]) {
+			selected_tool[event_name](main_ctx, pointer.x, pointer.y);
+		}
+		if (selected_tool.paint) {
+			selected_tool.paint(main_ctx, pointer.x, pointer.y);
+		}
+	} finally {
+		main_ctx.restore();
 	}
 }
 function canvas_pointer_move(e) {
@@ -1724,26 +1724,6 @@ $G.on("fullscreenchange webkitfullscreenchange", () => {
 	// $status_text.text(`fullscreen: ${fullscreen}`);
 	$("html").toggleClass("fullscreen", fullscreen);
 });
-// #endregion
-
-// #region Testing Helpers
-// Note: this is defined here so the app is loaded when this is defined.
-window.api_for_cypress_tests = {
-	reset_for_next_test() {
-		selected_colors.foreground = "#000";
-		selected_colors.background = "#fff";
-		brush_shape = default_brush_shape;
-		brush_size = default_brush_size;
-		eraser_size = default_eraser_size;
-		airbrush_size = default_airbrush_size;
-		pencil_size = default_pencil_size;
-		stroke_size = default_stroke_size;
-		clear();
-	},
-	selected_colors,
-	set_theme,
-	$,
-};
 // #endregion
 
 init_webgl_stuff();
