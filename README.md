@@ -6,7 +6,7 @@ JS Paint recreates every tool and menu of MS Paint, and even [little-known featu
 
 It supports themes, additional file types, and accessibility features like Quick Undo and Enlarge UI.
 
-### Run with Docker
+#### Run with Docker
 
 ```sh
 docker build -t jspaint .
@@ -96,33 +96,18 @@ Miscellaneous Improvements:
 * Undo history is *nonlinear*, which means if you undo and do something other than redo, the redos aren't discarded. Instead, a new branch is created in the *history tree*. Jump to any point in history with **Edit > History** or <kbd>Ctrl+Shift+Y</kbd>
 * Automatically keeps a backup of your image. Only one backup per image tho, which doesn't give you a lot of safety. Remember to save with **File > Save** or <kbd>Ctrl+S</kbd>! Manage backups with **File > Manage Storage**.
 
-<!--
-Half-features:
-
-* When you do **Edit > Paste From...** you can select transparent images.
-  ~~You can even paste a transparent animated GIF and then
-  hold <kbd>Shift</kbd> while dragging the selection to
-  smear it across the canvas *while it animates*!~~
-  Update: This was [due to not-to-spec behavior in Chrome.](https://christianheilmann.com/2014/04/16/browser-inconsistencies-animated-gif-and-drawimage/)
-  I may reimplement this in the future as I really liked this feature.
-* You can open SVG files, though only as a bitmap.
-  (Note: it may open super large, or tiny. There's no option to choose a size when opening.)
--->
-
 ![JS Paint drawing of JS Paint on a phone](images/meta/mobipaint.png)
-
 
 #### Limitations:
 
-A few things with the tools aren't done yet.
-See [TODO.md](TODO.md#Tools)
+* A few things aren't done yet. See [TODO.md](TODO.md)
 
-Full clipboard support in the web app requires a browser supporting the [Async Clipboard API w/ Images](https://developers.google.com/web/updates/2019/07/image-support-for-async-clipboard), namely Chrome 76+ at the time of writing.
-
+* Full clipboard support in the web app requires a browser supporting the [Async Clipboard API w/ Images](https://developers.google.com/web/updates/2019/07/image-support-for-async-clipboard), namely Chrome 76+ at the time of writing.
 In other browsers you can still copy with <kbd>Ctrl+C</kbd>, cut with <kbd>Ctrl+X</kbd>, and paste with <kbd>Ctrl+V</kbd>,
 but data copied from JS Paint can only be pasted into other instances of JS Paint.
 External images can be pasted in.
 
+* SVG files are rasterized on import, with a dialog to choose the resulting dimensions.
 
 ## Supported File Formats
 
@@ -150,8 +135,8 @@ This doesn't undo saving the file, but allows you to then save in a different fo
 | .djvu, .djv                   | DjVu                      | ✅    | ❌     | Via [djvu-rs](https://github.com/matyushkin/djvu-rs). Page chooser included                                                |
 | .ico, .icns                   | ICO, Icon Resource        | ✅    | ❌     | Libraries used: [icojs](https://github.com/egy186/icojs), [icns-lib](https://github.com/manrueda/icns-lib)                 |
 | .webp                         | Web Picture               | 🌐   | 🌐    | Relies on browser                                                                                                          |
-| .jpeg, .jpg, .jpe             | JPEG                      | 🌐   | 🌐    | Relies on browser                                                                                                          |
-| .svg                          | Scaled Vector Graphics    | 🌐   | ❌     | Converts to raster on import                                                                                               |
+| .jpeg, .jpg, .jpe, .jfif      | JPEG                      | 🌐   | 🌐    | Relies on browser                                                                                                          |
+| .svg                          | Scaled Vector Graphics    | ✅    | ❌     | Rasterized with [svg2png-wasm](https://github.com/ssssota/svg2png-wasm); choose output dimensions when opening or pasting |
 
 Capabilities marked with 🌐 are currently left up to the browser to support or not.
 "Palette" refers to loading the colors into the Colors box automatically.
@@ -283,7 +268,7 @@ The formatting rules are configured for compatibility with VS Code's built-in fo
 ### Web App (https://jspaint.app)
 
 After installing dependencies with `npm install`, run `npm start` to serve the web app on port 1999.
-The server must also serve the installed `node_modules` directory, which contains the BMP, PDF, DjVu, and TIFF image libraries.
+The server must also serve the installed `node_modules` directory, which contains the BMP, PDF, DjVu, SVG, TIFF, and ICO image libraries.
 Use `npm run dev` to run the same live server alongside the CSS watcher.
 
 Make sure any layout-important styles go in `layout.css`.
@@ -302,7 +287,7 @@ See [Release Process](./release-process.md) for versioning and release steps.
 
 ## Deployment
 
-JS Paint can be deployed using a regular web server. Install dependencies with `npm ci` and make sure the web server serves the installed `node_modules` directory alongside the application files. The DjVu decoder's `.wasm` files should be served with the `application/wasm` MIME type.
+JS Paint can be deployed using a regular web server. Install dependencies with `npm ci` and make sure the web server serves the installed `node_modules` directory alongside the application files. The SVG and DjVu decoders' `.wasm` files should be served with the `application/wasm` MIME type.
 
 ### CORS proxy
 

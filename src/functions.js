@@ -15,6 +15,7 @@ import { apply_image_transformation, composite_canvas_layer, draw_grid, draw_sel
 import { show_imgur_uploader } from "./imgur.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
+import { get_svg_dimensions, is_svg_text, MAX_SVG_DIMENSION, MAX_SVG_PIXELS, svg_to_image_data, validate_svg_dimensions } from "./svg-importer.js";
 import { TOOL_CURVE, TOOL_FREE_FORM_SELECT, TOOL_POLYGON, TOOL_SELECT, TOOL_TEXT, tools } from "./tools.js";
 // `sessions.js` must be loaded after `app.js`
 // This would cause it to be loaded earlier, and error trying to access `undos`
@@ -1770,7 +1771,7 @@ function paste_image_from_file(blob) {
 // Edit > Paste From
 async function choose_file_to_paste() {
 	const { file } = await systemHooks.showOpenFileDialog({ formats: image_open_formats });
-	if (file.type.match(/^image|application\/pdf/) || (file instanceof File && file.name.match(/\.(pdf|djvu?)$/i))) {
+	if (file.type.match(/^image|application\/pdf/) || (file instanceof File && file.name.match(/\.(pdf|djvu?|svg)$/i))) {
 		paste_image_from_file(file);
 		return;
 	}
@@ -3943,12 +3944,64 @@ function choose_page_to_import(page_importer, file_name, item_type = "Page") {
 }
 
 /**
+ * @param {string} file_name
+ * @param {{width: number, height: number}} dimensions
+ * @returns {Promise<{width: number, height: number}|null>}
+ */
+function choose_svg_dimensions(file_name, dimensions) {
+	return new Promise((resolve) => {
+		const $w = $DialogWindow().addClass("horizontal-buttons");
+		$w.title(localize("Import SVG"));
+		const $description = $("<p>").text(file_name);
+		const $width = $("<input type='number' min='1' step='1'>").attr("max", MAX_SVG_DIMENSION).val(String(dimensions.width)).css({ width: "7em" });
+		const $height = $("<input type='number' min='1' step='1'>").attr("max", MAX_SVG_DIMENSION).val(String(dimensions.height)).css({ width: "7em" });
+		const $dimension_inputs = $("<div>").css({
+			display: "flex",
+			justifyContent: "center",
+			gap: "12px",
+			margin: "20px 0",
+		}).append(
+			$("<label>").text(`${localize("Width")}: `).append($width),
+			$("<label>").text(`${localize("Height")}: `).append($height),
+		);
+		const $limit_note = $("<p>").text(localize("Maximum %1 pixels per side and %2 pixels total.", MAX_SVG_DIMENSION.toLocaleString(), MAX_SVG_PIXELS.toLocaleString()));
+		$w.$main.css({ padding: "10px", textAlign: "center" }).append($description, $dimension_inputs, $limit_note);
+		let settled = false;
+		$w.$Button(localize("Import"), () => {
+			const selected_dimensions = {
+				width: Number($width.val()),
+				height: Number($height.val()),
+			};
+			try {
+				validate_svg_dimensions(selected_dimensions.width, selected_dimensions.height);
+			} catch (error) {
+				show_error_message(localize("Invalid image dimensions."), error);
+				return;
+			}
+			settled = true;
+			$w.close();
+			resolve(selected_dimensions);
+		});
+		$w.$Button(localize("Cancel"), () => {
+			$w.close();
+		});
+		$w.on("close", () => {
+			if (!settled) {
+				settled = true;
+				resolve(null);
+			}
+		});
+		$w.center();
+		$width.focus().select();
+	});
+}
+
+/**
  * @param {Blob} blob
  * @param {(error: Error|null, result?: ImageInfo) => void} callback
  * @param {{show_page_import_dialog?: boolean}} [options]
  */
 function read_image_file(blob, callback, options = {}) {
-	// @TODO: handle SVG (might need to keep track of source URL, for relative resources)
 	// @TODO: read palette from GIF files
 
 	let file_format;
@@ -3984,6 +4037,41 @@ function read_image_file(blob, callback, options = {}) {
 			if (String.fromCharCode(...file_bytes.slice(0, 1024)).includes("%PDF")) {
 				detected_type_id = "pdf";
 			}
+		}
+		let svg_text;
+		if (
+			blob.type === "image/svg+xml" ||
+			(blob instanceof File && /\.svg$/i.test(blob.name))
+		) {
+			detected_type_id = "svg";
+			svg_text = await blob.text();
+		} else if (!detected_type_id && (blob.type === "application/xml" || blob.type === "text/xml")) {
+			const text = await blob.text();
+			if (is_svg_text(text)) {
+				detected_type_id = "svg";
+				svg_text = text;
+			}
+		}
+		if (detected_type_id === "svg") {
+			svg_text ??= await blob.text();
+			const dimensions = get_svg_dimensions(svg_text);
+			const selected_dimensions = options.show_page_import_dialog ?
+				await choose_svg_dimensions(blob instanceof File ? blob.name : "", dimensions) :
+				dimensions;
+			if (!selected_dimensions) {
+				const error = new Error("SVG import canceled.");
+				error.name = "AbortError";
+				callback(error);
+				return;
+			}
+			const image_data = await svg_to_image_data(svg_text, selected_dimensions.width, selected_dimensions.height);
+			callback(null, {
+				file_format: "image/png",
+				monochrome: false,
+				image_data,
+				source_blob: blob,
+			});
+			return;
 		}
 		// GIFs are decoded as stills; only the Open flow opts into the frame picker, never playback.
 		if (detected_type_id === "pdf" || detected_type_id === "tiff_be" || detected_type_id === "tiff_le" || detected_type_id === "djvu" || detected_type_id === "gif" || detected_type_id === "ico" || detected_type_id === "icns") {
@@ -4240,7 +4328,7 @@ export {
 	apply_file_format_and_palette_info, are_you_sure, cancel, change_some_url_params, change_url_param, choose_file_to_paste, cleanup_bitmap_view, clear, confirm_overwrite_capability, delete_selection, deselect, detect_monochrome,
 	edit_copy, edit_cut, edit_paste, exit_fullscreen_if_ios, file_load_from_url, file_new, file_open, file_print, file_save,
 	file_save_as, getSelectionText, get_all_url_params, get_history_ancestors, get_tool_by_id, get_uris, get_url_param, go_to_history_node, handle_keyshortcuts, has_any_transparency, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, load_image_from_uri, load_theme_from_text, make_history_node, make_monochrome_palette, make_monochrome_pattern, make_opaque, make_or_update_undoable, make_stripe_pattern, meld_selection_into_canvas,
-	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, render_history_as_gif, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, switch_to_polychrome_palette, toggle_grid,
+	meld_textbox_into_canvas, open_from_file, open_from_image_info, paste, paste_image_from_file, please_enter_a_number, read_image_file, redo, render_canvas_view, render_history_as_gif, reset_canvas_and_history, reset_file, reset_selected_colors, resize_canvas_and_save_dimensions, resize_canvas_without_saving_dimensions, sanity_check_blob, save_as_prompt, save_selection_to_file, select_all, select_tool, select_tools, set_all_url_params, set_magnification, show_about_paint, show_convert_to_black_and_white, show_custom_zoom_window, show_document_history, show_error_message, show_file_format_errors, show_news, show_resource_load_error_message, switch_to_polychrome_palette, toggle_grid, is_svg_text,
 	toggle_thumbnail, try_exec_command, undo, undoable, update_canvas_rect, update_css_classes_for_conditional_messages, update_disable_aa, update_from_saved_file, update_helper_layer,
 	update_helper_layer_immediately, update_magnified_canvas_size, update_title, view_bitmap, write_image_file
 };

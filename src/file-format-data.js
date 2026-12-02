@@ -52,10 +52,10 @@ add_image_format("image/x-bmp-1bpp", "Monochrome Bitmap (*.bmp;*.dib)");
 add_image_format("image/x-bmp-4bpp", "16 Color Bitmap (*.bmp;*.dib)");
 add_image_format("image/x-bmp-8bpp", "256 Color Bitmap (*.bmp;*.dib)");
 add_image_format("image/bmp", "24-bit Bitmap (*.bmp;*.dib)");
-// add_image_format("image/x-bmp-32bpp", "32-bit Transparent Bitmap (*.bmp;*.dib)");
 
 const image_open_formats = [...image_formats];
 add_image_format("image/x-icon", "Icon Files (*.ico;*.icns)", image_open_formats);
+add_image_format("image/svg+xml", "SVG (*.svg)", image_open_formats);
 add_image_format("application/pdf", "PDF (*.pdf)", image_open_formats);
 add_image_format("image/vnd.djvu", "DjVu (*.djvu;*.djv)", image_open_formats);
 
