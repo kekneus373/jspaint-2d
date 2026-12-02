@@ -3845,10 +3845,11 @@ function write_image_file(canvas, mime_type, blob_callback) {
  * @param {string} file_name
  * @returns {Promise<ImageData|null>}
  */
-function choose_page_to_import(page_importer, file_name) {
+function choose_page_to_import(page_importer, file_name, item_type = "Page") {
 	return new Promise((resolve) => {
 		const $w = $DialogWindow().addClass("horizontal-buttons");
-		$w.title(localize("Import Page"));
+		const is_frame = item_type === "Frame";
+		$w.title(localize(is_frame ? "Import Frame" : "Import Page"));
 
 		const $description = $("<p>").text(file_name);
 		const canvas = document.createElement("canvas");
@@ -3861,7 +3862,7 @@ function choose_page_to_import(page_importer, file_name) {
 			.val("1")
 			.css({ width: "5em" });
 		const $page_controls = $("<div>").css({ textAlign: "center" })
-			.append($("<label>").text(`${localize("Page")} `).append($page_input))
+			.append($("<label>").text(`${localize(is_frame ? "Frame" : "Page")} `).append($page_input))
 			.append(document.createTextNode(` ${localize("of")} ${page_importer.page_count}`));
 		$w.$main.css({ padding: "10px", textAlign: "center" })
 			.append($description, canvas, $page_controls);
@@ -3976,7 +3977,8 @@ function read_image_file(blob, callback, options = {}) {
 				detected_type_id = "pdf";
 			}
 		}
-		if (detected_type_id === "pdf" || detected_type_id === "tiff_be" || detected_type_id === "tiff_le" || detected_type_id === "djvu") {
+		// GIFs are decoded as stills; only the Open flow opts into the frame picker, never playback.
+		if (detected_type_id === "pdf" || detected_type_id === "tiff_be" || detected_type_id === "tiff_le" || detected_type_id === "djvu" || detected_type_id === "gif") {
 			let page_importer;
 			let page_info;
 			let canceled = false;
@@ -3986,7 +3988,7 @@ function read_image_file(blob, callback, options = {}) {
 				page_importer = await create_page_importer(arrayBuffer, detected_type_id);
 				let image_data;
 				if (options.show_page_import_dialog && page_importer.page_count > 1) {
-					image_data = await choose_page_to_import(page_importer, blob instanceof File ? blob.name : "");
+					image_data = await choose_page_to_import(page_importer, blob instanceof File ? blob.name : "", detected_type_id === "gif" ? "Frame" : "Page");
 					if (!image_data) {
 						canceled = true;
 					}
@@ -4046,7 +4048,8 @@ function read_image_file(blob, callback, options = {}) {
 			callback(null, { file_format, monochrome, palette, image_data: imageData, source_blob: blob });
 		} else if (detected_type_id === "png") {
 			const decoded = UPNG.decode(arrayBuffer);
-			const rgba = UPNG.toRGBA8(decoded)[0];
+			const rgba_frames = UPNG.toRGBA8(decoded);
+			const rgba = rgba_frames[0];
 			const { width, height, tabs, ctype } = decoded;
 			// If it's a palettized PNG, load the palette for the Colors box.
 			// Note: PLTE (palette) chunk must be present for palettized PNGs,
@@ -4074,7 +4077,29 @@ function read_image_file(blob, callback, options = {}) {
 				}
 			}
 			file_format = "image/png";
-			const image_data = new ImageData(new Uint8ClampedArray(rgba), width, height);
+			let image_data = new ImageData(new Uint8ClampedArray(rgba), width, height);
+			if (options.show_page_import_dialog && tabs.acTL && rgba_frames.length > 1) {
+				const frame_importer = {
+					file_format,
+					page_count: rgba_frames.length,
+					render_page(frame_number) {
+						const frame = rgba_frames[frame_number - 1];
+						if (!frame) {
+							throw new RangeError(`APNG frame ${frame_number} does not exist.`);
+						}
+						return new ImageData(new Uint8ClampedArray(frame), width, height);
+					},
+					dispose() {},
+				};
+				const selected_frame = await choose_page_to_import(frame_importer, blob instanceof File ? blob.name : "", "Frame");
+				if (!selected_frame) {
+					const error = new Error("Frame import canceled.");
+					error.name = "AbortError";
+					callback(error);
+					return;
+				}
+				image_data = selected_frame;
+			}
 			callback(null, { file_format, monochrome, palette, image_data, source_blob: blob });
 		} else {
 			monochrome = false;

@@ -20,8 +20,6 @@
 ### Extended editing
 
 * Documents with multiple sub-images
-	* GIFs with Frame Importer [via ts-gif](https://github.com/stacksjs/ts-gif)
-	* Animated Transparent APNGs + same Frame Importer via [the forked UPNG.js](https://github.com/Hopding/upng)(already used for loading/saving PNGs)
 	* Multi-size Icons
 		* Windows ICO ([via icojs](https://github.com/egy186/icojs))
 		* [Mac ICNS](https://github.com/manrueda/icns-lib)

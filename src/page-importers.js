@@ -11,10 +11,79 @@
 
 /**
  * @param {ArrayBuffer} array_buffer
- * @param {"pdf"|"tiff_be"|"tiff_le"|"djvu"} type
+ * @param {"pdf"|"tiff_be"|"tiff_le"|"djvu"|"gif"} type
  * @returns {Promise<PageImporter>}
  */
 async function create_page_importer(array_buffer, type) {
+	if (type === "gif") {
+		const { Reader } = await import("../node_modules/ts-gif/dist/index.js");
+		// The package's declaration requires Node Buffer, but its reader operates on Uint8Array in browsers.
+		// @ts-expect-error
+		const reader = new Reader(new Uint8Array(array_buffer));
+		const width = reader.getWidth();
+		const height = reader.getHeight();
+		const frame_count = reader.numFrames();
+		const gif_bytes = new Uint8Array(array_buffer);
+		const packed_fields = gif_bytes[10];
+		const background_index = gif_bytes[11];
+		const global_palette_size = 1 << ((packed_fields & 7) + 1);
+		const has_global_palette = (packed_fields & 0x80) !== 0;
+		const background_color = new Uint8ClampedArray(4);
+		if (has_global_palette && background_index < global_palette_size) {
+			background_color.set(gif_bytes.subarray(13 + background_index * 3, 16 + background_index * 3));
+			background_color[3] = 255;
+		}
+		if (!frame_count) {
+			throw new Error("The GIF file contains no frames.");
+		}
+
+		const frames = [];
+		const pixels = new Uint8ClampedArray(width * height * 4);
+		let previous_frame = null;
+		let previous_disposal_pixels = null;
+		for (let frame_number = 0; frame_number < frame_count; frame_number++) {
+			if (previous_frame?.disposal === 2) {
+				const { x, y, width: frame_width, height: frame_height } = previous_frame;
+				const clear_color = previous_frame.transparent_index === background_index ? new Uint8ClampedArray(4) : background_color;
+				for (let row = y; row < y + frame_height; row++) {
+					for (let column = x; column < x + frame_width; column++) {
+						pixels.set(clear_color, (row * width + column) * 4);
+					}
+				}
+			} else if (previous_frame?.disposal === 3 && previous_disposal_pixels) {
+				pixels.set(previous_disposal_pixels);
+			}
+
+			const frame = reader.frameInfo(frame_number);
+			previous_disposal_pixels = frame.disposal === 3 ? new Uint8ClampedArray(pixels) : null;
+			const frame_pixels = new Uint8Array(pixels.length);
+			reader.decodeAndBlitFrameRGBA(frame_number, frame_pixels);
+			for (let i = 0; i < pixels.length; i += 4) {
+				if (frame_pixels[i + 3] !== 0) {
+					pixels[i] = frame_pixels[i];
+					pixels[i + 1] = frame_pixels[i + 1];
+					pixels[i + 2] = frame_pixels[i + 2];
+					pixels[i + 3] = 255;
+				}
+			}
+			frames.push(new ImageData(new Uint8ClampedArray(pixels), width, height));
+			previous_frame = frame;
+		}
+
+		return {
+			file_format: "image/gif",
+			page_count: frame_count,
+			render_page(page_number) {
+				const frame = frames[page_number - 1];
+				if (!frame) {
+					throw new RangeError(`GIF frame ${page_number} does not exist.`);
+				}
+				return frame;
+			},
+			dispose() {},
+		};
+	}
+
 	if (type === "pdf") {
 		const pdfjs = await import("../node_modules/pdfjs-dist/build/pdf.mjs");
 		pdfjs.GlobalWorkerOptions.workerSrc = new URL("../node_modules/pdfjs-dist/build/pdf.worker.mjs", import.meta.url).href;
