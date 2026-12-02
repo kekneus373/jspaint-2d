@@ -1291,11 +1291,10 @@ localStore.get({
 const update_palette_from_theme = () => {
 	if (get_theme() === "winter.css") {
 		palette = get_winter_palette();
-		$colorbox.rebuild_palette();
 	} else {
 		palette = default_palette;
-		$colorbox.rebuild_palette();
 	}
+	$colorbox.rebuild_palette();
 };
 
 $G.on("theme-load", update_palette_from_theme);

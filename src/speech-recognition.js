@@ -1636,7 +1636,7 @@ if (speech_recognition_available) {
 		}
 
 		// @TODO: don't support saying simply "1 pixel" if an input is focused
-		// @TODO: "pencil size" (also select appropriate tool? altho you might say "brush size" for other tools)
+		// @TODO: "pencil size" (also select appropriate tool? although you might say "brush size" for other tools)
 		const line_width_match = input_text.match(/\b(?:set|use|pick)? ?(?:(?:line|stroke|outline) (?:width|size|thickness))? ?(?:to)? ?(\d+|single|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|a hundred|one hundred|smallest|largest|littlest|biggest|small|large|little|big|tiny|huge|puny|massive|medium) ?(?:px|pixels?)? ?(?:(?:wide|thick|sized)? ?(?:for)? ?(?:(?:out)?lines?)?|(?:width|size|thickness)) ?(?:(?:out)?lines?)?\b/i);
 		if (line_width_match) {
 			const size_str = line_width_match[1];

@@ -237,12 +237,10 @@ export default [
 	},
 	{
 		"files": [
-			"help/vaporwave.js",
 			"src/app-localization.js",
 			"src/app-state.js",
 			"src/copy-inkscape-labels.js",
 			"src/error-handling-basic.js",
-			"svg-paint/svg-paint.js",
 			"localization/**/*.js",
 		],
 		"languageOptions": {

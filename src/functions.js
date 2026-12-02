@@ -1175,7 +1175,7 @@ function file_save(maybe_saved_callback = () => { }, update_from_saved = true) {
 	write_image_file(main_canvas, file_format, async (blob) => {
 		// An error may be shown by `systemHooks.writeBlobToHandle`,
 		// or it may be unknown whether the save will succeed,
-		// so for now: true means definite success, false means failure or cancelation, and undefined means it's unknown.
+		// so for now: true means definite success, false means failure or cancellation, and undefined means it's unknown.
 		const success = await systemHooks.writeBlobToHandle(save_file_handle, blob);
 		// When using a file download, where it's unknown whether the save will succeed,
 		// we don't want to mark the file as saved, as it would prevent the user from retrying the save.

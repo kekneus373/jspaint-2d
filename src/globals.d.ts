@@ -1,5 +1,5 @@
 // This file defines globals used in the app, for typescript.
-// Some types are installed through npm, like for jQuery and the Youtube API, so it doesn't need to be defined here,
+// Some types are installed through npm, like for jQuery, so it doesn't need to be defined here,
 // but some libraries don't have types (at least not installed), and the app uses a lot of custom globals.
 
 // I'm working on transitioning to ES Modules, but having the ES Modules
@@ -453,8 +453,6 @@ interface Window {
 	drawRandomlySeed: number;
 	// OS-GUI's MenuBar.js
 	MenuBar: typeof MenuBar;
-	// Youtube API, used by vaporwave-fun.js, missing from @types/youtube
-	onYouTubeIframeAPIReady?: () => void;
 	// Local Font Access API
 	queryLocalFonts?: () => Promise<FontData[]>;
 	// Chrome browser detection
