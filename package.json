@@ -80,9 +80,14 @@
     "rtlcss": "^4.3.0",
     "typescript": "^5.9.3"
   },
+  "dependencies": {
+    "djvu-rs": "0.46.0",
+    "pdfjs-dist": "4.10.38",
+    "utif": "3.1.0"
+  },
   "scripts": {
     "start": "npm run dev:start-server",
-    "start:docker": "live-server . --port=1999 --host=0.0.0.0 --no-browser --entry-file=index.html --ignorePattern=\"(node_modules|out)[/\\\\\\\\]|package\\.json\"",
+    "start:docker": "live-server . --port=1999 --host=0.0.0.0 --no-browser --entry-file=index.html --ignorePattern=\"(out)[/\\\\\\\\]|package\\.json\"",
     "release": "node scripts/release/release.js",
     "lint-cspell": "cspell-cli lint .",
     "lint-tsc": "tsc --noEmit --project jsconfig.json",
@@ -94,7 +99,7 @@
     "update-localization": "node ./localization/preprocess.js",
     "sync-os-gui": "node ./sync-package.js os-gui && git apply --ignore-whitespace ./lib/os-gui.patch && npm run build-css",
     "dev": "run-p watch-css dev:start-server",
-    "dev:start-server": "live-server --port=1999 --ignorePattern=\"(node_modules|out)[/\\\\\\\\]|package\\.json\""
+    "dev:start-server": "live-server --port=1999 --ignorePattern=\"(out)[/\\\\\\\\]|package\\.json\""
   },
   "overrides": {
     "@1j01/live-server": {

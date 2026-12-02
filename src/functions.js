@@ -9,7 +9,7 @@ import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { localize } from "./app-localization.js";
 import { default_palette } from "./color-data.js";
-import { image_formats } from "./file-format-data.js";
+import { image_formats, image_open_formats } from "./file-format-data.js";
 import { $G, E, TAU, debounce, from_canvas_coords, get_help_folder_icon, get_icon_for_tool, get_rgba_from_color, is_pride_month, make_canvas, render_access_key, to_canvas_coords } from "./helpers.js";
 import { apply_image_transformation, draw_grid, draw_selection_box, flip_horizontal, flip_vertical, invert_monochrome, invert_rgb, rotate, stretch_and_skew, threshold_black_and_white } from "./image-manipulation.js";
 import { show_imgur_uploader } from "./imgur.js";
@@ -1003,6 +1003,9 @@ function open_from_file(file, source_file_handle) {
 	// Try loading as an image file first, then as a palette file, but show a combined error message if both fail.
 	read_image_file(file, (as_image_error, image_info) => {
 		if (as_image_error) {
+			if (as_image_error.name === "AbortError") {
+				return;
+			}
 			AnyPalette.loadPalette(file, (as_palette_error, new_palette) => {
 				if (as_palette_error) {
 					show_file_format_errors({ as_image_error, as_palette_error });
@@ -1016,7 +1019,7 @@ function open_from_file(file, source_file_handle) {
 		}
 		image_info.source_file_handle = source_file_handle;
 		open_from_image_info(image_info);
-	});
+	}, { show_page_import_dialog: true });
 }
 
 /**
@@ -1078,7 +1081,7 @@ function file_new() {
 }
 
 async function file_open() {
-	const { file, fileHandle } = await systemHooks.showOpenFileDialog({ formats: image_formats });
+	const { file, fileHandle } = await systemHooks.showOpenFileDialog({ formats: image_open_formats });
 	open_from_file(file, fileHandle);
 }
 
@@ -1754,17 +1757,20 @@ function show_news() {
 function paste_image_from_file(blob) {
 	read_image_file(blob, (error, info) => {
 		if (error) {
+			if (error.name === "AbortError") {
+				return;
+			}
 			show_file_format_errors({ as_image_error: error });
 			return;
 		}
 		paste(info.image || make_canvas(info.image_data));
-	});
+	}, { show_page_import_dialog: true });
 }
 
 // Edit > Paste From
 async function choose_file_to_paste() {
-	const { file } = await systemHooks.showOpenFileDialog({ formats: image_formats });
-	if (file.type.match(/^image|application\/pdf/)) {
+	const { file } = await systemHooks.showOpenFileDialog({ formats: image_open_formats });
+	if (file.type.match(/^image|application\/pdf/) || (file instanceof File && file.name.match(/\.(pdf|djvu?)$/i))) {
 		paste_image_from_file(file);
 		return;
 	}
@@ -3836,10 +3842,104 @@ function write_image_file(canvas, mime_type, blob_callback) {
 }
 
 /**
+ * @param {import("./page-importers.js").PageImporter} page_importer
+ * @param {string} file_name
+ * @returns {Promise<ImageData|null>}
+ */
+function choose_page_to_import(page_importer, file_name) {
+	return new Promise((resolve) => {
+		const $w = $DialogWindow().addClass("horizontal-buttons");
+		$w.title(localize("Import Page"));
+
+		const $description = $("<p>").text(file_name);
+		const canvas = document.createElement("canvas");
+		canvas.style.display = "block";
+		canvas.style.maxWidth = "min(80vw, 600px)";
+		canvas.style.maxHeight = "55vh";
+		canvas.style.margin = "10px auto";
+		const $page_input = $("<input type='number' min='1'>")
+			.attr("max", page_importer.page_count)
+			.val("1")
+			.css({ width: "5em" });
+		const $page_controls = $("<div>").css({ textAlign: "center" })
+			.append($("<label>").text(`${localize("Page")} `).append($page_input))
+			.append(document.createTextNode(` ${localize("of")} ${page_importer.page_count}`));
+		$w.$main.css({ padding: "10px", textAlign: "center" })
+			.append($description, canvas, $page_controls);
+
+		let current_image_data = null;
+		let request_number = 0;
+		let settled = false;
+		const $import = $w.$Button(localize("Import"), () => {
+			if (!current_image_data) {
+				return;
+			}
+			settled = true;
+			$w.close();
+			resolve(current_image_data);
+		}).prop("disabled", true);
+		const $previous = $w.$Button(localize("Previous"), () => {
+			$page_input.val(String(Math.max(1, Number($page_input.val()) - 1)));
+			load_page();
+		});
+		const $next = $w.$Button(localize("Next"), () => {
+			$page_input.val(String(Math.min(page_importer.page_count, Number($page_input.val()) + 1)));
+			load_page();
+		});
+		$w.$Button(localize("Cancel"), () => {
+			$w.close();
+		});
+		$page_input.on("change", load_page);
+		$w.on("close", () => {
+			request_number++;
+			if (!settled) {
+				settled = true;
+				resolve(null);
+			}
+		});
+		$w.center();
+
+		async function load_page() {
+			const page_number = Number($page_input.val());
+			if (!Number.isInteger(page_number) || page_number < 1 || page_number > page_importer.page_count) {
+				$import.prop("disabled", true);
+				return;
+			}
+			const request = ++request_number;
+			$import.prop("disabled", true);
+			try {
+				const image_data = await page_importer.render_page(page_number);
+				if (request !== request_number || settled) {
+					return;
+				}
+				canvas.width = image_data.width;
+				canvas.height = image_data.height;
+				const context = canvas.getContext("2d");
+				if (!context) {
+					throw new Error("Could not create a canvas context to preview the page.");
+				}
+				context.putImageData(image_data, 0, 0);
+				current_image_data = image_data;
+				$import.prop("disabled", false);
+				$previous.prop("disabled", page_number === 1);
+				$next.prop("disabled", page_number === page_importer.page_count);
+			} catch (error) {
+				if (request === request_number && !settled) {
+					show_error_message(localize("Failed to render page."), error);
+				}
+			}
+		}
+
+		load_page();
+	});
+}
+
+/**
  * @param {Blob} blob
  * @param {(error: Error|null, result?: ImageInfo) => void} callback
+ * @param {{show_page_import_dialog?: boolean}} [options]
  */
-function read_image_file(blob, callback) {
+function read_image_file(blob, callback, options = {}) {
 	// @TODO: handle SVG (might need to keep track of source URL, for relative resources)
 	// @TODO: read palette from GIF files
 
@@ -3847,7 +3947,7 @@ function read_image_file(blob, callback) {
 	let palette;
 	let monochrome = false;
 
-	blob.arrayBuffer().then((arrayBuffer) => {
+	blob.arrayBuffer().then(async (arrayBuffer) => {
 		// Helpers:
 		// "GIF".split("").map(c=>"0x"+c.charCodeAt(0).toString("16")).join(", ")
 		// [0x47, 0x49, 0x46].map(c=>String.fromCharCode(c)).join("")
@@ -3862,6 +3962,7 @@ function read_image_file(blob, callback) {
 			ico: [0x00, 0x00, 0x01, 0x00],
 			cur: [0x00, 0x00, 0x02, 0x00],
 			icns: [0x69, 0x63, 0x6e, 0x73], // "icns" in ASCII
+			djvu: [0x41, 0x54, 0x26, 0x54, 0x46, 0x4F, 0x52, 0x4D], // Standard DjVu IFF header
 		};
 		const file_bytes = new Uint8Array(arrayBuffer);
 		let detected_type_id;
@@ -3875,6 +3976,56 @@ function read_image_file(blob, callback) {
 			if (String.fromCharCode(...file_bytes.slice(0, 1024)).includes("%PDF")) {
 				detected_type_id = "pdf";
 			}
+		}
+		if (detected_type_id === "pdf" || detected_type_id === "tiff_be" || detected_type_id === "tiff_le" || detected_type_id === "djvu") {
+			let page_importer;
+			let page_info;
+			let canceled = false;
+			let import_error;
+			try {
+				const { create_page_importer } = await import("./page-importers.js");
+				page_importer = await create_page_importer(arrayBuffer, detected_type_id);
+				let image_data;
+				if (options.show_page_import_dialog && page_importer.page_count > 1) {
+					image_data = await choose_page_to_import(page_importer, blob instanceof File ? blob.name : "");
+					if (!image_data) {
+						canceled = true;
+					}
+				} else {
+					image_data = await page_importer.render_page(1);
+				}
+				if (!canceled) {
+					page_info = {
+						file_format: page_importer.file_format,
+						monochrome,
+						palette,
+						image_data,
+						source_blob: blob,
+					};
+				}
+				await page_importer.dispose();
+				page_importer = undefined;
+			} catch (error) {
+				import_error = error instanceof Error ? error : new Error(String(error));
+				if (page_importer) {
+					try {
+						await page_importer.dispose();
+						page_importer = undefined;
+					} catch (dispose_error) {
+						import_error = new AggregateError([import_error, dispose_error], "Page import and cleanup both failed.");
+					}
+				}
+			}
+			if (import_error) {
+				callback(import_error);
+			} else if (canceled) {
+				const error = new Error("Page import canceled.");
+				error.name = "AbortError";
+				callback(error);
+			} else {
+				callback(null, page_info);
+			}
+			return;
 		}
 		if (detected_type_id === "bmp") {
 			const { colorTable, bitsPerPixel, imageData } = decodeBMP(arrayBuffer);
@@ -3926,74 +4077,6 @@ function read_image_file(blob, callback) {
 			file_format = "image/png";
 			const image_data = new ImageData(new Uint8ClampedArray(rgba), width, height);
 			callback(null, { file_format, monochrome, palette, image_data, source_blob: blob });
-		} else if (detected_type_id === "tiff_be" || detected_type_id === "tiff_le") {
-			// IFDs = image file directories
-			// VSNs = ???
-			// This code is based on UTIF.bufferToURI
-			var ifds = UTIF.decode(arrayBuffer);
-			//console.log(ifds);
-			var vsns = ifds, ma = 0, page = vsns[0];
-			if (ifds[0].subIFD) {
-				vsns = vsns.concat(ifds[0].subIFD);
-			}
-			for (var i = 0; i < vsns.length; i++) {
-				var img = vsns[i];
-				if (img["t258"] == null || img["t258"].length < 3) continue;
-				var ar = img["t256"] * img["t257"];
-				if (ar > ma) { ma = ar; page = img; }
-			}
-			UTIF.decodeImage(arrayBuffer, page, ifds);
-			var rgba = UTIF.toRGBA8(page);
-
-			var image_data = new ImageData(new Uint8ClampedArray(rgba.buffer), page.width, page.height);
-
-			file_format = "image/tiff";
-			callback(null, { file_format, monochrome, palette, image_data, source_blob: blob });
-		} else if (detected_type_id === "pdf") {
-			file_format = "application/pdf";
-
-			const pdfjs = window["pdfjs-dist/build/pdf"];
-
-			pdfjs.GlobalWorkerOptions.workerSrc = "lib/pdf.js/build/pdf.worker.js";
-
-			const file_bytes = new Uint8Array(arrayBuffer);
-
-			const loadingTask = pdfjs.getDocument({
-				data: file_bytes,
-				cMapUrl: "lib/pdf.js/web/cmaps/",
-				cMapPacked: true,
-			});
-
-			loadingTask.promise.then((pdf) => {
-				console.log("PDF loaded");
-
-				// Fetch the first page
-				// TODO: maybe concatenate all pages into one image?
-				var pageNumber = 1;
-				pdf.getPage(pageNumber).then((page) => {
-					console.log("Page loaded");
-
-					var scale = 1.5;
-					var viewport = page.getViewport({ scale });
-
-					// Prepare canvas using PDF page dimensions
-					var canvas = make_canvas(viewport.width, viewport.height);
-
-					// Render PDF page into canvas context
-					var renderContext = {
-						canvasContext: canvas.ctx,
-						viewport,
-					};
-					var renderTask = page.render(renderContext);
-					renderTask.promise.then(() => {
-						console.log("Page rendered");
-						const image_data = canvas.ctx.getImageData(0, 0, canvas.width, canvas.height);
-						callback(null, { file_format, monochrome, palette, image_data, source_blob: blob });
-					});
-				});
-			}, (reason) => {
-				callback(new Error(`Failed to load PDF. ${reason}`));
-			});
 		} else {
 			monochrome = false;
 			file_format = {

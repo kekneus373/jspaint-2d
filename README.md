@@ -144,8 +144,9 @@ This doesn't undo saving the file, but allows you to then save in a different fo
 | .bmp, .dib                    | [16 Color Bitmap][BMP]        |  ✅  |  ✅   |      🔜      |      ✅       |
 | .bmp, .dib                    | [256 Color Bitmap][BMP]       |  ✅  |  ✅   |      🔜      |      ✅       |
 | .bmp, .dib                    | [24-bit Bitmap][BMP]          |  ✅  |  ✅   |      N/A     |      N/A      |
-| .tif, .tiff, .dng, .cr2, .nef | [TIFF][] (loads first page)   |  ✅  |  ✅   |              |               |
-| .pdf                          | [PDF][] (loads first page)    |  ✅  |       |              |               |
+| .tif, .tiff, .dng, .cr2, .nef | [TIFF][]                      |  ✅  |  ✅   |              |               |
+| .pdf                          | [PDF][]                       |  ✅  |       |              |               |
+| .djvu, .djv                   | [DjVu][]                      |  ✅  |       |              |               |
 | .webp                         | [WebP][]                      |  🌐  |  🌐   |              |               |
 | .gif                          | [GIF][]                       |  🌐  |  🌐   |              |               |
 | .jpeg, .jpg                   | [JPEG][]                      |  🌐  |  🌐   |      N/A     |      N/A      |
@@ -160,11 +161,13 @@ Capabilities marked with 🔜 may be coming soon, and N/A means not applicable.
 
 "Read Palette" refers to loading the colors into the Colors box automatically (from an [indexed color][] image),
 and "Write Palette" refers to writing an [indexed color][] image.
+For multi-page PDF, DjVu, and TIFF files, choose a page in the page importer dialog.
 
 [PNG]: https://en.wikipedia.org/wiki/Portable_Network_Graphics
 [BMP]: https://en.wikipedia.org/wiki/BMP_file_format
 [TIFF]: https://en.wikipedia.org/wiki/TIFF
 [PDF]: https://en.wikipedia.org/wiki/PDF
+[DjVu]: https://en.wikipedia.org/wiki/DjVu
 [WebP]: https://en.wikipedia.org/wiki/WebP
 [GIF]: https://en.wikipedia.org/wiki/GIF
 [JPEG]: https://en.wikipedia.org/wiki/JPEG
@@ -300,6 +303,7 @@ The formatting rules are configured for compatibility with VS Code's built-in fo
 ### Web App (https://jspaint.app)
 
 After installing dependencies with `npm install`, run `npm start` to serve the web app on port 1999.
+The server must also serve the installed `node_modules` directory, which contains the PDF, DjVu, and TIFF import libraries.
 Use `npm run dev` to run the same live server alongside the CSS watcher.
 
 Make sure any layout-important styles go in `layout.css`.
@@ -318,9 +322,7 @@ See [Release Process](./release-process.md) for versioning and release steps.
 
 ## Deployment
 
-JS Paint can be deployed using a regular web server.
-
-Nothing needs to be compiled.
+JS Paint can be deployed using a regular web server. Install dependencies with `npm ci` and make sure the web server serves the installed `node_modules` directory alongside the application files. The DjVu decoder's `.wasm` files should be served with the `application/wasm` MIME type.
 
 ### CORS proxy
 

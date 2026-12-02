@@ -10,7 +10,7 @@
 	where the directive (that shall not be named) is replaced even if it's outside the CSP in a comment. -->
 	<meta http-equiv="Content-Security-Policy" content="
 		default-src 'self';
-		script-src 'self';
+		script-src 'self' 'wasm-unsafe-eval';
 		frame-src 'self';
 		style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
 		img-src 'self' data: blob: http: https:;
@@ -1135,9 +1135,8 @@
 	<!-- pako is used by UPNG.js and UTIF.js -->
 	<script src="lib/pako-2.0.3.min.js"></script>
 	<script src="lib/UPNG.js"></script>
-	<script src="lib/UTIF.js"></script>
+	<script src="node_modules/utif/UTIF.js"></script>
 	<script src="lib/bmp.js"></script>
-	<script src="lib/pdf.js/build/pdf.js"></script>
 	<script src="lib/anypalette-0.6.0.js"></script>
 	<script src="lib/FileSaver.js"></script>
 	<script src="lib/font-detective.js"></script>
