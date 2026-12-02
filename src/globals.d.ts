@@ -440,13 +440,8 @@ interface Window {
 	formats_unique_per_file_extension: <T extends FileFormat>(formats: T[]) => T[];
 	// sessions.js
 	new_local_session: () => void;
-	// speech-recognition.js
-	search_page_html: string; // just for debugging
-	search_page_$html: JQuery; // just for debugging
 	// image-manipulation.js
 	WEBGL_lose_context: WEBGL_lose_context | null; // just for debugging
-	// speech-recognition.js
-	untrusted_gesture: boolean;
 	// simulate-random-gestures.js
 	simulateRandomGesturesPeriodically: () => void;
 	drawRandomlySeed: number;
@@ -460,7 +455,6 @@ interface Window {
 
 // Extending OS-GUI's MenuBar API
 interface OSGUIMenuItem {
-	speech_recognition?: string[];
 	emoji_icon?: string;
 }
 
@@ -661,7 +655,6 @@ type ToolID =
 interface Tool {
 	id: ToolID,
 	name: string,
-	speech_recognition: string[],
 	help_icon: string,
 	description: string,
 	cursor: Parameters<typeof make_css_cursor>,
@@ -861,19 +854,6 @@ interface ImageInfo {
 
 /** It's up to the user of the API to define this; could be parametrized in a better version of the JS Paint API. */
 type UserFileHandle = any;
-
-interface VoiceCommand {
-	match_text: string,
-	exec: () => void,
-	// for sorting
-	prioritize?: boolean,
-	// extra info for test assertions
-	type?: string,
-	tool_id?: ToolID,
-	sketch_subject?: string,
-	vector?: { x: number, y: number },
-	size?: number,
-}
 
 // Fullscreen API vendor prefixes
 interface Document {

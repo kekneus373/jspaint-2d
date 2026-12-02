@@ -16,7 +16,6 @@ import { init_webgl_stuff, rotate } from "./image-manipulation.js";
 import { menus } from "./menus.js";
 import { showMessageBox } from "./msgbox.js";
 import { stopSimulatingGestures } from "./simulate-random-gestures.js";
-import { disable_speech_recognition, enable_speech_recognition, trace_and_sketch_stop } from "./speech-recognition.js";
 import { localStore } from "./storage.js";
 import { get_theme, set_theme } from "./theme.js";
 import { TOOL_AIRBRUSH, TOOL_BRUSH, TOOL_CURVE, TOOL_ELLIPSE, TOOL_ERASER, TOOL_LINE, TOOL_PENCIL, TOOL_POLYGON, TOOL_RECTANGLE, TOOL_ROUNDED_RECTANGLE, TOOL_SELECT, tools } from "./tools.js";
@@ -71,13 +70,7 @@ window.systemHookDefaults = {
 		// In particular, some formats are ambiguous with the file name, e.g. different bit depths of BMP files.
 		// So, it's a tradeoff with the benefit of overwriting on Save.
 		// https://developer.mozilla.org/en-US/docs/Web/API/Window/showSaveFilePicker
-		// Also, if you're using Speech Recognition,
-		// `showSaveFilePicker` fails based on a notion of it not being a "user gesture".
-		// `saveAs` will likely also fail on the same basis,
-		// but at least in chrome, there's a "Downloads Blocked" icon with a popup where you can say Always Allow.
-		// I can't detect when it's allowed or blocked, but `saveAs` has a better chance of working,
-		// so for Speech Recognition, I set a global flag temporarily to disable File System Access API (window.untrusted_gesture).
-		if (window.showSaveFilePicker && !window.untrusted_gesture && enable_fs_access_api) {
+		if (window.showSaveFilePicker && enable_fs_access_api) {
 			// We can't get the selected file type, not even from newHandle.getFile()
 			// so limit formats shown to a set that can all be used by their unique file extensions
 			// OR, show two dialogs, one for the format and then one for the save location.
@@ -198,12 +191,6 @@ window.systemHookDefaults = {
 		}
 	},
 	showOpenFileDialog: async ({ formats }) => {
-		if (window.untrusted_gesture) {
-			// We can't show a file picker RELIABLY.
-			// FIXME: double error message
-			show_error_message("Sorry, a file picker cannot be shown when using Speech Recognition. You must click File > Open directly with the mouse, or press Ctrl+O on the keyboard.");
-			throw new Error("can't show file picker reliably");
-		}
 		if (window.showOpenFilePicker && enable_fs_access_api) {
 			const [fileHandle] = await window.showOpenFilePicker({
 				types: formats.map((format) => {
@@ -352,13 +339,6 @@ const update_from_url_params = () => {
 			$G.triggerHandler("easy-undo-mode-toggled");
 			$G.triggerHandler("theme-load"); // signal layout change (just copying pattern thoughtlessly)
 		}
-	}
-
-	// Speech Recognition Mode
-	if (location.hash.match(/speech-recognition-mode/i)) {
-		enable_speech_recognition();
-	} else {
-		disable_speech_recognition();
 	}
 
 	// Developer helpers to compare with reference screenshots of MS Paint
@@ -937,7 +917,6 @@ $G.on("keydown", (e) => {
 			cancel();
 		}
 		stopSimulatingGestures();
-		trace_and_sketch_stop();
 	} else if (e.key === "Enter") {
 		if (selection) {
 			deselect();

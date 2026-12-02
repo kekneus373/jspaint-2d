@@ -16,6 +16,11 @@ html, body, .jspaint {
 	border: 0;
 	overflow: hidden;
 }
+.menu-popup {
+	max-height: calc(100vh - 8px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
 .jspaint {
 	direction: ltr;
 	

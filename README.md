@@ -4,7 +4,7 @@
 A pixel-perfect web-based MS Paint remake and more... [Try it out!](https://jspaint.app)
 JS Paint recreates every tool and menu of MS Paint, and even [little-known features](#did-you-know), to a high degree of fidelity.
 
-It supports themes, additional file types, and accessibility features like Quick Undo, Enlarge UI, and Speech Recognition.
+It supports themes, additional file types, and accessibility features like Quick Undo and Enlarge UI.
 
 ### Run with Docker
 
@@ -61,13 +61,6 @@ I want to bring good old Paint into the modern era.
   * Winter theme, with a special color palette including candy cane stripes, and advent calendar style flaps revealing pixel art for each tool
   * Bubblegum theme, featuring *Business Pink* color scheme and AI-generated icons
 * **Extras > Enlarge UI** to make buttons and menus bigger for improved accessibility and use on smaller displays.
-* **Extras > Speech Recognition** to control the app with your voice.
-  * Select tools and colors ("fill tool", "orange", etc.)
-  * Pan the view ("scroll down and to the left", or "go southwest", etc.)
-  * Explore the menus, or activate any menu item without opening the menus first
-  * Interact with windows
-  * Dictate text with the Text tool
-  <!-- (Broken due to no-longer-free service) * Even tell the application to sketch things (for instance, "draw a house") -->
 * Create an animated GIF from the current document history.
   Accessible from the Extras menu or with <kbd>Ctrl+Shift+G</kbd>.
   It's pretty nifty, you should try it out!

@@ -5,7 +5,6 @@
 	<meta charset="utf-8">
 	<title>JS Paint</title>
 
-	<!-- Lax img-src is needed for speech recognition, e.g. interpret_command("draw a cat")[0].exec(); -->
 	<!-- connect-src needs data:/blob: for loading images via fetch, including from local storage. -->
 	<!-- ⁂: working around bug in @1j01/live-server, my fork of live-server meant to handle CSP (https://github.com/1j01/live-server)
 	where the directive (that shall not be named) is replaced even if it's outside the CSP in a comment. -->
@@ -953,29 +952,6 @@
 				(I also want to simplify the language in various parts of the UI before asking people to translate
 				them.)
 			</p>
-			<h2>Speech Recognition</h2>
-			<img width="549" height="275" style="max-width: 100%; height: auto; image-rendering: auto;"
-				alt="The sea lion says &quot;Art! Art! Art!&quot; into a microphone."
-				src="https://i.postimg.cc/BnQ8cpY2/Art-Art-Art.png" />
-			<p>
-				Using only your voice, you can switch tools and colors, pan the view, click on buttons on the screen by
-				name, and use most menu items.
-				You can even say "draw a cat in a party hat" to have JS Paint try to sketch a cat in a party hat.
-			</p>
-			<p>
-				The feature is only available on Chrome, and only understands English.
-				Note that Chrome sends your voice to Google servers.
-			</p>
-			<p>Access with <b>Extras > Speech Recognition</b>. If this option is grayed out, your browser is not
-				supported.</p>
-			<p>JS Paint will show what it thinks you said in the status bar at the bottom of the screen.</p>
-			<p>
-				There are many synonyms for commands, and often you can do things with very short phrases like "Curve"
-				to switch to the Curve tool.
-				If it's not recognizing your voice for short commands like "Curve" or "Cut", you may want to try longer
-				phrases like "Curve tool" or "Cut selection",
-				as this helps it distinguish the sound as speech, rather than a cough for instance.
-			</p>
 			<h2>Edit Colors Dialog</h2>
 			<p>I also implemented the Edit Colors dialog. Previously this used the native system color picker, and
 				didn't work for some people.</p>
@@ -992,19 +968,6 @@
 			<p>
 				JS Paint should be way more accessible now. And futuristic.
 			<p>
-			<p>
-				Of course there's always more that could be done.
-				Speech Recognition could use Artificial General Intelligence.
-			</p>
-			<p>
-				I'd love to see people using JS Paint, especially Speech Recognition,
-				so if you record a video of using JS Paint, please
-				<a target="_blank"
-					href="https://docs.google.com/forms/d/e/1FAIpQLSdGgS6TS4wBV89v8NoYHenh1eI8jYBfgwYBdPx-OaCEG5EW7g/viewform?usp=sf_link">send
-					it to me through this form.</a>
-				This lets me know what's actually important to people, and what's confusing,
-				and it gives me motivation to work on new features.
-			</p>
 		</article>
 		<article class="news-entry" id="news-2019-winter-update">
 			<h1>Winter Update</h1>
@@ -1231,7 +1194,6 @@
 	<script type="module" src="src/help.js"></script>
 	<script type="module" src="src/simulate-random-gestures.js"></script>
 	<script type="module" src="src/menus.js"></script>
-	<script type="module" src="src/speech-recognition.js"></script>
 	<script type="module" src="src/accessibility.js"></script>
 	<script defer src="src/app-state.js"></script>
 	<script type="module" src="src/app.js"></script>

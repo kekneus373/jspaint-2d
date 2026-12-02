@@ -30,7 +30,6 @@ const param_types = {
 	"enlarge-ui": "bool",
 	"easy-undo": "bool",
 	"vertical-color-box-mode": "bool", // could rename this to simply "vertical-color-box" or "vertical-palette"
-	"speech-recognition-mode": "bool", // could rename this to simply "voice"
 	// dev settings
 	"compare-reference": "bool",
 	"compare-reference-tool-windows": "bool",
