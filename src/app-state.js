@@ -29,7 +29,7 @@ let magnification = default_magnification;
 let return_to_magnification = 4;
 
 /** @type {PixelCanvas} */
-const main_canvas = window.make_canvas();
+const main_canvas = window.make_canvas(undefined, undefined, { willReadFrequently: true });
 main_canvas.classList.add("main-canvas");
 /** @type {PixelContext} */
 const main_ctx = main_canvas.ctx;

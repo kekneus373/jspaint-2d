@@ -188,8 +188,9 @@ function image_data_match(a, b, threshold) {
 
 /**
  * @overload
- * @param {number} width
- * @param {number} height
+ * @param {number} [width]
+ * @param {number} [height]
+ * @param {CanvasRenderingContext2DSettings} [context_attributes]
  * @returns {PixelCanvas}  a new canvas element, augmented with `ctx` property, which is also augmented
  */
 /**
@@ -201,12 +202,12 @@ function image_data_match(a, b, threshold) {
  * @overload
  * @returns {PixelCanvas}  a new canvas element, augmented with `ctx` property, which is also augmented
  */
-function make_canvas(width, height) {
+function make_canvas(width, height, context_attributes) {
 	const image = width;
 
 
 	const new_canvas = /** @type {PixelCanvas} */ (E("canvas"));
-	const new_ctx = /** @type {PixelContext} */ (new_canvas.getContext("2d"));
+	const new_ctx = /** @type {PixelContext} */ (new_canvas.getContext("2d", context_attributes));
 
 	new_canvas.ctx = new_ctx;
 

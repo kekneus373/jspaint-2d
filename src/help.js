@@ -1,4 +1,5 @@
 // @ts-check
+/* global $Window */
 import { show_error_message } from "./functions.js";
 import { $G, E } from "./helpers.js";
 import { showMessageBox } from "./msgbox.js";
@@ -268,7 +269,7 @@ function open_help_viewer(options) {
 				iconID: "error",
 			});
 		} else {
-			show_error_message(`Failed to launch help. ${localize("Access to %1 was denied.", options.contentsFile)}`);
+			show_error_message(`Failed to launch help. Access to ${options.contentsFile} was denied.`);
 		}
 	});
 

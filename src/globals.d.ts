@@ -127,7 +127,7 @@ interface I$Component {
 }
 // helpers.js
 declare function make_css_cursor(name: string, coords: [number, number], fallback: string): string;
-declare function make_canvas(width: number, height: number): PixelCanvas;
+declare function make_canvas(width?: number, height?: number, context_attributes?: CanvasRenderingContext2DSettings): PixelCanvas;
 declare function make_canvas(source: HTMLImageElement | HTMLCanvasElement | ImageData): PixelCanvas;
 declare function make_canvas(): PixelCanvas;
 declare const $G: JQuery<Window>;
@@ -277,9 +277,8 @@ interface Window {
 	// helpers.js
 	$G: JQuery<Window>;
 	make_canvas: {
-		(width: number, height: number): PixelCanvas,
+		(width?: number, height?: number, context_attributes?: CanvasRenderingContext2DSettings): PixelCanvas,
 		(source: HTMLImageElement | HTMLCanvasElement | ImageData): PixelCanvas,
-		(): PixelCanvas,
 	};
 	get_help_folder_icon: (file_name: string) => HTMLImageElement;
 	// functions.js

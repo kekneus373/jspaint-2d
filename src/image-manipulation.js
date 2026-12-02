@@ -467,7 +467,6 @@ function draw_fill_without_pattern_support(ctx, start_x, start_y, fill_r, fill_g
 				}
 			}
 
-			pixel_pos += c_width * 4;
 		}
 	}
 	ctx.putImageData(id, 0, 0);
@@ -591,7 +590,6 @@ function draw_fill_separately(source_ctx, dest_ctx, start_x, start_y, fill_r, fi
 				}
 			}
 
-			pixel_pos += c_width * 4;
 		}
 	}
 	dest_ctx.putImageData(dest_id, 0, 0);
@@ -1497,7 +1495,6 @@ export function init_webgl_stuff() {
 		clamp_brush_sizes();
 
 		warning_tid = setTimeout(() => {
-			// TODO: reload button for Electron app
 			show_error_message("The WebGL context was lost. You may need to refresh the web page, or restart your computer.");
 		}, 3000);
 	}, false);
