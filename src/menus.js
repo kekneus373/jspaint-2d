@@ -7,10 +7,9 @@ import { show_edit_colors_window } from "./edit-colors.js";
 import { palette_formats } from "./file-format-data.js";
 import { are_you_sure, change_url_param, choose_file_to_paste, clear, delete_selection, deselect, edit_copy, edit_cut, edit_paste, file_load_from_url, file_new, file_open, file_print, file_save, file_save_as, image_attributes, image_flip_and_rotate, image_invert_colors, image_stretch_and_skew, redo, render_history_as_gif, sanity_check_blob, save_selection_to_file, select_all, set_magnification, show_about_paint, show_custom_zoom_window, show_document_history, show_file_format_errors, show_multi_user_setup_dialog, show_news, toggle_grid, toggle_thumbnail, undo, view_bitmap } from "./functions.js";
 import { show_help } from "./help.js";
-import { $G, get_rgba_from_color, is_discord_embed } from "./helpers.js";
+import { $G, get_rgba_from_color } from "./helpers.js";
 import { show_imgur_uploader } from "./imgur.js";
 import { manage_storage } from "./manage-storage.js";
-import { showMessageBox } from "./msgbox.js";
 import { simulateRandomGesturesPeriodically, simulatingGestures, stopSimulatingGestures } from "./simulate-random-gestures.js";
 import { speech_recognition_active, speech_recognition_available } from "./speech-recognition.js";
 import { get_theme, set_theme } from "./theme.js";
@@ -228,14 +227,6 @@ const menus = {
 			],
 			action: () => {
 				are_you_sure(() => {
-					if (is_discord_embed) {
-						// For the Discord Activity, there doesn't seem to be an API to exit the activity.
-						showMessageBox({
-							message: "Click the Leave Activity button in Discord to exit.",
-						});
-						return;
-					}
-
 					// Note: For a Chrome PWA, window.close() is allowed only if there is only one history entry.
 					// I could make it try to close the window and then navigate to the official web desktop if it fails,
 					// but that would be inconsistent, as it wouldn't close the window after using File > New or File > Open.
@@ -1298,17 +1289,6 @@ const menus = {
 			],
 			action: () => { show_news(); },
 			description: localize("Shows news about JS Paint."),
-		},
-		{
-			emoji_icon: "👾", // "👋",
-			label: localize("Discord"),
-			speech_recognition: [
-				"chat on discord", "discord server", "discord community", "join the discord", "join discord", "visit the discord", "visit discord", "discord chat",
-			],
-			action: () => {
-				window.open("https://discord.gg/jxQBK3k8tx");
-			},
-			description: localize("Joins the community on Discord."),
 		},
 		{
 			emoji_icon: "ℹ️",

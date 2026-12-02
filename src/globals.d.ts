@@ -421,17 +421,6 @@ interface Window {
 	default_pencil_size: number;
 	default_stroke_size: number;
 
-	api_for_cypress_tests: {
-		reset_for_next_test: () => void;
-		selected_colors: {
-			foreground: string | CanvasPattern,
-			background: string | CanvasPattern,
-			ternary: string | CanvasPattern,
-		};
-		set_theme: (theme_file_name: string) => void;
-		$: JQueryStatic;
-	};
-
 	// app-localization.js
 	available_languages: string[];
 	loaded_localizations: (language: string, mapping: Record<string, string>) => void; // JSONP callback in the localization files
@@ -905,27 +894,4 @@ interface HTMLElement {
 	webkitRequestFullscreen?: typeof HTMLElement.prototype.requestFullscreen;
 	mozRequestFullScreen?: typeof HTMLElement.prototype.requestFullscreen;
 	msRequestFullscreen?: typeof HTMLElement.prototype.requestFullscreen;
-}
-
-// Discord Embedded App SDK
-// Copied from:
-// https://github.com/discord/embedded-app-sdk/blob/49d23756144ebf36a5735bd7f161aae6cb359939/examples/react-colyseus/packages/client/src/types.tsx#L13C1-L31C2
-interface IGuildsMembersRead {
-	roles: string[];
-	nick: string | null;
-	avatar: string | null;
-	premium_since: string | null;
-	joined_at: string;
-	is_pending: boolean;
-	pending: boolean;
-	communication_disabled_until: string | null;
-	user: {
-		id: string;
-		username: string;
-		avatar: string | null;
-		discriminator: string;
-		public_flags: number;
-	};
-	mute: boolean;
-	deaf: boolean;
 }

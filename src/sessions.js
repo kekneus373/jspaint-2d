@@ -5,7 +5,7 @@
 import { $DialogWindow } from "./$ToolWindow.js";
 // import { localize } from "./app-localization.js";
 import { change_url_param, get_uris, load_image_from_uri, open_from_image_info, redo, reset_file, show_error_message, show_resource_load_error_message, undo, undoable, update_title } from "./functions.js";
-import { $G, debounce, get_help_folder_icon, image_data_match, is_discord_embed, make_canvas, to_canvas_coords } from "./helpers.js";
+import { $G, debounce, get_help_folder_icon, image_data_match, make_canvas, to_canvas_coords } from "./helpers.js";
 import { storage_quota_exceeded } from "./manage-storage.js";
 import { showMessageBox } from "./msgbox.js";
 import { localStore } from "./storage.js";
@@ -768,142 +768,6 @@ FirebaseSession.fb_root = null;
 // }
 
 
-class RESTSession {
-	constructor(session_id) {
-		this.id = session_id;
-
-		file_name = `[Loading ${this.id}]`;
-		update_title();
-		this.start();
-
-		this._previous_uri = "";
-		this._ignore_session_update = false;
-		this._poll_tid = -1;
-		this._poll_fetch_start_time = -1;
-		this._last_write_time = -1;
-	}
-	async _write_canvas_to_server_immediately() {
-		const save_paused = handle_data_loss();
-		if (save_paused) {
-			return;
-		}
-		// Sync the data from this client to the server (one-way)
-		const uri = main_canvas.toDataURL();
-		if (this._previous_uri !== uri) {
-			// log("clear pointer operations to set data", pointer_operations);
-			// pointer_operations = [];
-			log("Write canvas data to server");
-			this._previous_uri = uri;
-			this._last_write_time = performance.now(); // not sure about this
-			await fetch(`/api/rooms/${this.id}/data`, {
-				method: "PUT",
-				body: uri,
-			});
-			this._last_write_time = performance.now(); // not sure about this
-		} else {
-			log("(Don't write canvas data to server; it hasn't changed)");
-		}
-	}
-	start() {
-		this._write_canvas_to_server_soon = debounce(this._write_canvas_to_server_immediately, 100);
-		$G.on("session-update.session-hook", () => {
-			if (this._ignore_session_update) {
-				log("(Ignore session-update from Sync Session undoable)");
-				return;
-			}
-			this._write_canvas_to_server_soon();
-			this._last_write_time = performance.now(); // not sure about this
-		});
-		// Poll for changes
-		const poll = async () => {
-			let received_image_data_uri;
-			try {
-				this._poll_fetch_start_time = performance.now();
-				const response = await fetch(`/api/rooms/${this.id}/data`);
-				if (response.status === 404) {
-					// If the image data wasn't found, this is a new session
-					received_image_data_uri = null;
-				} else {
-					received_image_data_uri = await response.text();
-				}
-			} catch (error) {
-				show_error_message("Failed to load image document from the server.", error);
-				file_name = `[Failed to load ${this.id}]`;
-				update_title();
-				return; // Uh, TODO: retry?
-			}
-			file_name = `[${this.id}]`;
-			update_title();
-			this.handle_data_snapshot(received_image_data_uri, this._poll_fetch_start_time);
-			// @ts-ignore  (stupid @types/node interference, with their setTimeout typing)
-			this._poll_tid = setTimeout(poll, 1000);
-		};
-		poll();
-	}
-	handle_data_snapshot(uri, start_time) {
-		// Any time we change or receive the image data
-		if (!uri) {
-			// This is a new session; sync the current data to it
-			this._write_canvas_to_server_soon();
-			this._last_write_time = performance.now(); // not sure about this
-		} else {
-			this._previous_uri = uri;
-			// Load the new image data
-			const img = new Image();
-			img.onload = () => {
-
-				if (this._last_write_time > start_time) {
-					// If the image data was written since we started fetching it,
-					// ignore the likely-stale data.
-					log("(Ignore stale image data)");
-					return;
-				}
-
-				// Cancel any in-progress pointer operations
-				// if (pointer_operations.length) {
-				// 	$G.triggerHandler("pointerup", "cancel");
-				// }
-
-				const test_canvas = make_canvas(img);
-				const image_data_remote = test_canvas.ctx.getImageData(0, 0, test_canvas.width, test_canvas.height);
-				const image_data_local = main_ctx.getImageData(0, 0, main_canvas.width, main_canvas.height);
-
-				if (!image_data_match(image_data_remote, image_data_local, 5)) {
-					this._ignore_session_update = true;
-					undoable({
-						name: "Sync Session",
-						icon: get_help_folder_icon("p_database.png"),
-					}, () => {
-						// Write the image data to the canvas
-						main_ctx.copy(img);
-						$canvas_area.trigger("resize");
-					});
-					this._ignore_session_update = false;
-				}
-			};
-			img.onerror = () => {
-				// uri is invalid, so it might be an error message or something; I'll include it in the expandible details.
-				show_error_message("Failed to load image document from the server. Invalid image data.", uri);
-			};
-			img.src = uri;
-		}
-	}
-	end() {
-		// Stop polling
-		clearTimeout(this._poll_tid);
-		// Skip debounce and save immediately
-		this._write_canvas_to_server_soon.cancel();
-		this._write_canvas_to_server_immediately();
-		// Remove session-related hooks
-		$G.off(".session-hook");
-		// Remove any cursor elements
-		$app.find(".user-cursor").remove();
-		// Reset to "untitled"
-		reset_file();
-	}
-}
-
-
 // Handle the starting, switching, and ending of sessions from the location.hash
 
 let current_session;
@@ -938,26 +802,12 @@ const update_session_from_location_hash = () => {
 		} else {
 			// @TODO: Ask if you want to save before starting a new session
 			end_current_session();
-			let online_session_implementation = is_discord_embed ? "RESTSession" : "FirebaseSession";
-			try {
-				online_session_implementation = localStorage["online_session_implementation"] || online_session_implementation;
-			} catch (_error) {
-				// ignore, as this is only for development
-			}
 			if (local) {
 				log(`Starting a new LocalSession, ID: ${session_id}`);
 				current_session = new LocalSession(session_id);
-			} else if (online_session_implementation === "RESTSession") {
-				// log(`Starting a new WebSocketSession, ID: ${session_id}`);
-				// current_session = new WebSocketSession(session_id);
-				log(`Starting a new RESTSession, ID: ${session_id}`);
-				current_session = new RESTSession(session_id);
-			} else if (online_session_implementation === "FirebaseSession") {
+			} else {
 				log(`Starting a new FirebaseSession, ID: ${session_id}`);
 				current_session = new FirebaseSession(session_id);
-			} else {
-				show_error_message(`Invalid online session implementation '${online_session_implementation}'`);
-				current_session = new LocalSession(session_id);
 			}
 		}
 	} else if (load_from_url_match) {
@@ -1012,47 +862,8 @@ const new_local_session = () => {
 // Probably in app.js so as to handle the possibility of sessions.js failing to load.
 
 
-if (is_discord_embed) {
-	// I'm using top level await WITHIN the discord-activity-client.js module,
-	// but not here due to lack of support in the current browser version used for Cypress tests.
-	// This async IIFE could be eliminated if Cypress was updated.
-	(async () => {
-		const { /*Discord,*/ discordSdk, newAuth, guildMember, handleExternalLinks, discordActivitySystemHooks } = await import("./discord-activity-client.js");
-		// const { Events } = Discord;
-
-		log("Discord SDK", discordSdk);
-		log("New Auth:", newAuth);
-		log("Guild Member", guildMember);
-
-		// Handle external links
-		handleExternalLinks();
-
-		// Start session for the Discord Activity instance
-		// (Would channelId be better?)
-		log(`Starting session for Discord Activity instance ${discordSdk.instanceId}`);
-		change_url_param("session", `discord-activity-${discordSdk.instanceId}`);
-
-		// Apply system hooks
-		Object.assign(window.systemHooks, discordActivitySystemHooks);
-
-		// // Fetch
-		// const participants = await discordSdk.commands.getInstanceConnectedParticipants();
-		// console.log("Initial participants", participants);
-
-		// // Subscribe
-		// discordSdk.subscribe(Events.ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE, updateParticipants);
-		// // Unsubscribe
-		// discordSdk.unsubscribe(Events.ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE, updateParticipants);
-	})();
-} else {
-	log("Initializing with location hash:", location.hash);
-	update_session_from_location_hash();
-}
-
-// function updateParticipants(participants) {
-// 	// Do something really cool
-// 	console.log("Updated participants:", participants);
-// }
+log("Initializing with location hash:", location.hash);
+update_session_from_location_hash();
 
 export { new_local_session };
 // Temporary globals until all dependent code is converted to ES Modules
