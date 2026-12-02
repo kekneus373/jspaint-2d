@@ -1,12 +1,25 @@
 
-# [![](images/icons/32x32.png) JS Paint](https://jspaint.app)
+# JSPaint 2D
 
-A pixel-perfect web-based MS Paint remake and more... [Try it out!](https://jspaint.app)
-JS Paint recreates every tool and menu of MS Paint, and even [little-known features](#did-you-know), to a high degree of fidelity.
+A fork of original [JS Paint](https://jspaint.app) with focus on self-hosting and several quality-of-life improvements, including those which [@1j01](https://github.com/1j01) planned to implement in [TODO.md](TODO.md).
 
-It supports themes, additional file types, and accessibility features like Quick Undo and Enlarge UI.
+![JS Paint drawing of JS Paint on a phone](images/meta/mobipaint.png)
 
-#### Run with Docker
+## Fork-specific changes since October 20, 2026
+
+This fork includes the following changes:
+
+* **Canvas fallback:** when WebGL is unavailable, polygon and line-strip masks used by the affected drawing tools fall back to Canvas 2D instead of repeatedly showing initialization errors. Special thanks to [Wu Shuwen](https://github.com/dajiaohuang) for fixing the Canvas 2D fallback. <sup>although it apparently was a bot account but anyways</sup>
+* **Docker-friendly self-hosting:** added a Dockerfile and `npm run start:docker`, and kept the app runnable through a regular static web server.
+* **Updated dependencies and build tooling:** refreshed packages, fixed lint and type issues, and removed obsolete or unused development tooling.
+* **Removed desktop and third-party integrations:** removed Electron desktop packaging, Cypress UI tests and snapshots, multiplayer/Firebase, speech recognition and voice commands, Tracky Mouse, the Vaporwave/YouTube Konami effect, Discord activity support, and related UI/help content.
+* **Extended editing controls:** added fill tolerance, drawing opacity, and blend-versus-copy (overwrite) compositing controls, along with improved color-box/layout handling and Canvas 2D mask rendering.
+* **Expanded document importing:** added a proper page importer for PDF, DjVu, TIFF, GIF/APNG, ICO, and ICNS documents. Multi-page or multi-size files can be selected by page or icon size before opening.
+* **SVG importing:** added SVG rasterization through `svg2png-wasm`, including import-size validation and an output-dimension dialog.
+* **BMP updates:** migrated BMP decoding and encoding to `@nktkas/bmp@5.0.0` and removed the vendored BMP implementation.
+* **Modern theme and interface refresh:** updated Modern and dark Modern theme styling, menu sizing and scrolling, color controls, and RTL layout assets.
+
+## Run with Docker
 
 ```sh
 docker build -t jspaint .
@@ -39,7 +52,7 @@ So that's why I'm making JS Paint.
 I want to bring good old Paint into the modern era.
 
 
-#### Current improvements include:
+## Current features include:
 
 * Open source ([MIT licensed](LICENSE.txt))
 * Cross-platform
@@ -69,7 +82,7 @@ I want to bring good old Paint into the modern era.
   (I made a library for this: <img src="images/anypalette-logo-128x128.png" height="16"> [AnyPalette.js](https://github.com/1j01/anypalette.js).)
   * You can also drag and drop palette files into the app to load.
 
-Editing Features:
+### Editing
 
 * Use Alt+Mousewheel to zoom in and out
 * Edit transparent images! To create a transparent image,
@@ -84,7 +97,7 @@ Editing Features:
 * Zoom to fit the canvas within the window with **View > Zoom > Zoom To Window**
 * Non-contiguous fill: Replace a color in the entire image by holding <kbd>Shift</kbd> when using the fill tool
 
-Miscellaneous Improvements:
+### Miscellaneous
 
 * [Vertical Color Box mode](https://jspaint.app/#vertical-color-box-mode), accessible from **Extras > Vertical Color Box**
 * You can use the Text tool at any zoom level (and it previews the exact pixels that will end up on the canvas).
@@ -96,9 +109,7 @@ Miscellaneous Improvements:
 * Undo history is *nonlinear*, which means if you undo and do something other than redo, the redos aren't discarded. Instead, a new branch is created in the *history tree*. Jump to any point in history with **Edit > History** or <kbd>Ctrl+Shift+Y</kbd>
 * Automatically keeps a backup of your image. Only one backup per image tho, which doesn't give you a lot of safety. Remember to save with **File > Save** or <kbd>Ctrl+S</kbd>! Manage backups with **File > Manage Storage**.
 
-![JS Paint drawing of JS Paint on a phone](images/meta/mobipaint.png)
-
-#### Limitations:
+## Limitations:
 
 * A few things aren't done yet. See [TODO.md](TODO.md)
 
