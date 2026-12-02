@@ -10,7 +10,6 @@
 // NOTE: IMPORTING/EXPORTING ANYTHING WILL BREAK AMBIENT DECLARATIONS
 
 declare const libtess: any;
-declare const firebase: any;
 declare const GIF: any;
 declare const UTIF: any;
 declare const UPNG: any;

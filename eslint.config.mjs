@@ -34,7 +34,6 @@ export default [
 				"$": "readonly",
 				"jQuery": "readonly",
 				"libtess": "readonly",
-				"firebase": "readonly",
 				"GIF": "readonly",
 				"saveAs": "readonly",
 				"YT": "readonly",

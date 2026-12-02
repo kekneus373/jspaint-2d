@@ -54,13 +54,6 @@ I want to bring good old Paint into the modern era.
   * **File > Upload to Imgur** to upload the current image to Imgur.
   * **Paste** supports loading from URLs.
   * You can create links that will open an image from the Web in JS Paint. For example, this link will start with an isometric grid as a template: <https://jspaint.app/#load:https://i.imgur.com/zJMrWwb.png>
-  * Rudimentary **multi-user** collaboration support.
-    Start up a session at
-    [jspaint.app/#session:multi-user-test](https://jspaint.app/#session:multi-user-test)
-    and send the link to your friends!
-    It isn't seamless; actions by other users interrupt what you're doing, and visa versa.
-    Sessions are not private, and you may lose your work at any time.
-    If you want better collaboration support, follow the development of [Mopaint](https://github.com/1j01/mopaint).
 * **Extras > Themes** to change the look of the app.
   * Dark and light variants
   * Vector tool icons handcrafted to match the pixel art versions, for both Modern and Classic themes
@@ -347,17 +340,6 @@ and you can set up your own instance and configure it to work with your own doma
 
 You'll have to find and replace `https://jspaint-cors-proxy.herokuapp.com` with your own instance URL.
 
-
-### Multiplayer Support
-
-Multiplayer support currently relies on Firebase,
-which is not open source software.
-
-You could create a [Firebase Realtime Database](https://firebase.google.com/docs/database/web/start) instance and edit JS Paint's `sessions.js` to point to it,
-replacing the `config` passed to `initializeApp` with the config from the Firebase Console when you set up a Web App.
-
-But the multiplayer mode is very shoddy so far.
-It should be replaced with something open source, more secure, more efficient, and more robust.
 
 ## Embed in your website
 

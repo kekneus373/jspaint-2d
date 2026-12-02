@@ -151,8 +151,6 @@ if (speech_recognition_available) {
 		[/^with$/i, "width"],
 		["sasha", "session"],
 		["mabel", "enable"],
-		["multiuser", "multi-user"],
-		["multi user", "multi-user"],
 		["horizontal books", "horizontal color box"],
 		["talk vertical color box", "toggle vertical color box"],
 		["talk horizontal color box", "toggle horizontal color box"],

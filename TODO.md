@@ -9,7 +9,6 @@
 * Add topics
 	* In "Tips and Tricks" (which is just a lame section)
 	* Transparency
-	* Multi-user / collaboration / "To share the document On-Line" or whatever
 * Index
 * Search
 * Keyboard support
@@ -53,13 +52,6 @@
 		* PDF (via [pdf.js](https://github.com/mozilla/pdf.js)) (single page already supported)
 		* DjVu (via [djvu.js](https://djvu.js.org/))
 		* TIFF (via [utif.js](https://github.com/photopea/UTIF.js/)) (single page/frame already supported)
-
-* Online (multi-user) and local (single-user) sessions
-	* See [sessions.js](src/sessions.js)
-	* Issues
-		* There's no conflict resolution; user edits revert other user edits
-		* It's not eventually consistent
-		* Cursors from other users that go outside the parent can cause the page to be scrollable
 
 * Symmetry, tesselation, painting texture on 3D models, and even an infinite canvas, all could be done with a shared system 
 	* For symmetry and tesselation, [geometry can be generated](), and then it can work the same as painting on a 3D model
