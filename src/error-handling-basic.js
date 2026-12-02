@@ -52,9 +52,6 @@ if (isIE) {
 		'		<a href="https://www.microsoft.com/edge/">Edge</a>.' +
 		"	</p>" +
 		"	<hr>" +
-		"	<p>" +
-		'		<a href="about.html">More about JS Paint</a>' +
-		"	</p>" +
 		"</div>";
 	// Wait for body to exist.
 	var interval = setInterval(function () {

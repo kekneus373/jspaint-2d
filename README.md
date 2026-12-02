@@ -6,6 +6,15 @@ JS Paint recreates every tool and menu of MS Paint, and even [little-known featu
 
 It supports themes, additional file types, and accessibility features like Quick Undo, Enlarge UI, and Speech Recognition.
 
+### Run with Docker
+
+```sh
+docker build -t jspaint .
+docker run --rm -p 1999:1999 jspaint
+```
+
+Open <http://localhost:1999> to use JS Paint.
+
 ![Screenshot](images/meta/main-screenshot.png)
 
 Ah yes, good old Paint. Not the one with the [ribbons][]

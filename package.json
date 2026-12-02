@@ -1,8 +1,8 @@
 {
-  "name": "jspaint",
-  "productName": "JS Paint",
-  "version": "1.1.0",
-  "description": "Classic MS Paint clone with extra features",
+  "name": "jspaint-2d",
+  "productName": "JS Paint 2D",
+  "version": "1.0",
+  "description": "JS Paint 2D is a fork of original JS Paint by Isaiah Odhner, providing a web-based recreation of Microsoft Paint, the classic raster graphics editor included with Windows. It is built using HTML, CSS, and JavaScript, and aims to make the code more maintainable, lighter and Docker-friendly.",
   "license": "MIT",
   "keywords": [
     "paint",
@@ -43,15 +43,9 @@
     "windows-2000",
     "windows-xp",
     "windows-vista",
-    "pwa",
-    "progressive-web-app",
     "98.css",
     "os-gui",
     "98.js.org",
-    "speech-recognition",
-    "voice-control",
-    "voice-commands",
-    "voice-recognition",
     "palette",
     "color-picker",
     "color-palette",
@@ -61,8 +55,8 @@
     "bmp",
     "bitmap"
   ],
-  "homepage": "https://jspaint.app/about",
-  "author": "Isaiah Odhner <isaiahodhner@gmail.com> (https://isaiahodhner.io)",
+  "homepage": "https://github.com/kekneus373/jspaint-2d",
+  "author": "kekneus373 (https://github.com/kekneus373)",
   "funding": [
     {
       "type": "individual",
@@ -91,6 +85,7 @@
   },
   "scripts": {
     "start": "npm run dev:start-server",
+    "start:docker": "live-server . --port=1999 --host=0.0.0.0 --no-browser --entry-file=index.html --ignorePattern=\"(node_modules|out)[/\\\\\\\\]|package\\.json\"",
     "release": "node scripts/release/release.js",
     "lint-cspell": "cspell-cli lint .",
     "lint-tsc": "tsc --noEmit --project jsconfig.json",
@@ -111,10 +106,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/1j01/jspaint.git"
+    "url": "https://github.com/kekneus373/jspaint-2d.git"
   },
   "bugs": {
-    "url": "https://github.com/1j01/jspaint/issues",
-    "email": "isaiahodhner@gmail.com"
+    "url": "https://github.com/kekneus373/jspaint-2d/issues"
   }
 }
