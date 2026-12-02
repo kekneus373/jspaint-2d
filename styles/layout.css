@@ -381,6 +381,51 @@ whereas it breaks component docking calculations if used to shift the colors box
 .palette {
 	display: flex;
 }
+.color-box {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+.color-adjustments {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 11px;
+	white-space: nowrap;
+}
+.fill-tolerance-control,
+.drawing-opacity-control,
+.drawing-composite-control {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+.fill-tolerance-value {
+	width: 4em;
+	padding: 1px 2px;
+}
+.fill-tolerance-control button {
+	min-width: 20px;
+	padding: 1px 3px;
+}
+.drawing-opacity-control input {
+	width: 75px;
+	margin: 0;
+}
+.drawing-opacity-control output {
+	min-width: 3em;
+	text-align: right;
+}
+.drawing-composite-control select {
+	max-width: 100px;
+}
+.colors-component.tall .color-box,
+.colors-component.tall .color-adjustments {
+	flex-direction: column;
+}
+.colors-component.tall .color-adjustments {
+	align-items: stretch;
+}
 .colors-component.wide .palette {
 	flex-flow: row wrap;
 }

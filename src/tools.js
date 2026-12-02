@@ -1,12 +1,12 @@
 // @ts-check
 /* global selection:writable, stroke_size:writable, textbox:writable */
-/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, eraser_size, fill_color, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, selected_colors, shift, stroke_color, transparency */
+/* global $canvas, $canvas_area, $status_size, airbrush_size, brush_shape, brush_size, button, canvas_handles, ctrl, drawing_composite_mode, drawing_opacity, eraser_size, fill_color, fill_tolerance, pick_color_slot, get_language, localize, magnification, main_canvas, main_ctx, pencil_size, pointer, pointer_active, pointer_over_canvas, pointer_previous, pointer_start, return_to_magnification, selected_colors, shift, stroke_color, transparency */
 import { OnCanvasSelection } from "./OnCanvasSelection.js";
 import { OnCanvasTextBox } from "./OnCanvasTextBox.js";
 // import { get_language, localize } from "./app-localization.js";
 import { deselect, get_tool_by_id, meld_selection_into_canvas, meld_textbox_into_canvas, set_magnification, show_error_message, undoable, update_helper_layer } from "./functions.js";
 import { $G, E, get_icon_for_tool, get_icon_for_tools, get_rgba_from_color, make_canvas, make_css_cursor } from "./helpers.js";
-import { bresenham_dense_line, bresenham_line, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_selection_box, get_circumference_points_for_brush, replace_colors_with_swatch, stamp_brush_canvas, update_brush_for_drawing_lines } from "./image-manipulation.js";
+import { bresenham_dense_line, bresenham_line, composite_canvas_layer, copy_contents_within_polygon, draw_bezier_curve, draw_ellipse, draw_fill, draw_line, draw_line_strip, draw_noncontiguous_fill, draw_polygon, draw_quadratic_curve, draw_rounded_rectangle, draw_selection_box, get_circumference_points_for_brush, replace_colors_with_swatch, stamp_brush_canvas, update_brush_for_drawing_lines } from "./image-manipulation.js";
 import { $ChooseShapeStyle, $choose_airbrush_size, $choose_brush, $choose_eraser_size, $choose_magnification, $choose_stroke_size, $choose_transparent_mode } from "./tool-options.js";
 
 // This is for linting stuff at the bottom.
@@ -532,7 +532,7 @@ const tools = [{
 				icon: get_icon_for_tool(this),
 			}, () => {
 				// Perform a normal fill operation
-				draw_fill(ctx, x, y, fill_color);
+				draw_fill(ctx, x, y, fill_color, fill_tolerance, drawing_opacity, drawing_composite_mode);
 			});
 		}
 	},
@@ -787,7 +787,7 @@ const tools = [{
 				name: localize("Curve"),
 				icon: get_icon_for_tool(this),
 			}, () => {
-				ctx.drawImage(this.preview_canvas, 0, 0);
+				composite_canvas_layer(ctx, this.preview_canvas, 0, 0, drawing_opacity, drawing_composite_mode);
 			});
 			this.points = [];
 			$status_size.text("");
@@ -864,7 +864,10 @@ const tools = [{
 		ctx.translate(translate_x, translate_y);
 
 		if (this.points.length >= 1) {
+			ctx.save();
+			ctx.globalAlpha = drawing_opacity;
 			ctx.drawImage(this.preview_canvas, 0, 0);
+			ctx.restore();
 		}
 	},
 	cancel() {
@@ -1232,7 +1235,7 @@ tools.forEach((tool) => {
 				name: tool.name,
 				icon: get_icon_for_tool(tool),
 			}, () => {
-				main_ctx.drawImage(tool.shape_canvas, 0, 0);
+				composite_canvas_layer(main_ctx, tool.shape_canvas, 0, 0, drawing_opacity, drawing_composite_mode);
 				tool.shape_canvas = null;
 			});
 		};
@@ -1243,7 +1246,10 @@ tools.forEach((tool) => {
 			ctx.scale(scale, scale);
 			ctx.translate(translate_x, translate_y);
 
+			ctx.save();
+			ctx.globalAlpha = drawing_opacity;
 			ctx.drawImage(tool.shape_canvas, 0, 0);
+			ctx.restore();
 		};
 	}
 	if (tool.paint_mask) {
@@ -1287,10 +1293,13 @@ tools.forEach((tool) => {
 			}
 		};
 		tool.render_from_mask = (ctx, previewing) => { // could be private
-			ctx.save();
-			ctx.globalCompositeOperation = "destination-out";
-			ctx.drawImage(tool.mask_canvas, 0, 0);
-			ctx.restore();
+			if (previewing || drawing_composite_mode === "copy") {
+				ctx.save();
+				ctx.globalCompositeOperation = "destination-out";
+				ctx.globalAlpha = 1;
+				ctx.drawImage(tool.mask_canvas, 0, 0);
+				ctx.restore();
+			}
 
 			/** @type {string | CanvasGradient | CanvasPattern} */
 			let color = stroke_color;
@@ -1322,7 +1331,14 @@ tools.forEach((tool) => {
 			// @TODO: perf: keep this canvas around too
 			const mask_fill_canvas = make_canvas(tool.mask_canvas);
 			replace_colors_with_swatch(mask_fill_canvas.ctx, color, 0, 0);
-			ctx.drawImage(mask_fill_canvas, 0, 0);
+			if (previewing) {
+				ctx.save();
+				ctx.globalAlpha = drawing_opacity;
+				ctx.drawImage(mask_fill_canvas, 0, 0);
+				ctx.restore();
+			} else {
+				composite_canvas_layer(ctx, mask_fill_canvas, 0, 0, drawing_opacity, drawing_composite_mode);
+			}
 			return translucent;
 		};
 		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {
@@ -1395,10 +1411,13 @@ tools.forEach((tool) => {
 			}
 		};
 		tool.render_from_mask = (ctx, previewing) => { // could be private
-			ctx.save();
-			ctx.globalCompositeOperation = "destination-out";
-			ctx.drawImage(tool.mask_canvas, 0, 0);
-			ctx.restore();
+			if (previewing || drawing_composite_mode === "copy") {
+				ctx.save();
+				ctx.globalCompositeOperation = "destination-out";
+				ctx.globalAlpha = 1;
+				ctx.drawImage(tool.mask_canvas, 0, 0);
+				ctx.restore();
+			}
 
 			/** @type {string | CanvasGradient | CanvasPattern} */
 			let color = stroke_color;
@@ -1436,7 +1455,14 @@ tools.forEach((tool) => {
 				stamp_brush_canvas(mask_fill_canvas.ctx, pointer.x, pointer.y, brush.shape, brush.size);
 			}
 			replace_colors_with_swatch(mask_fill_canvas.ctx, color, 0, 0);
-			ctx.drawImage(mask_fill_canvas, 0, 0);
+			if (previewing) {
+				ctx.save();
+				ctx.globalAlpha = drawing_opacity;
+				ctx.drawImage(mask_fill_canvas, 0, 0);
+				ctx.restore();
+			} else {
+				composite_canvas_layer(ctx, mask_fill_canvas, 0, 0, drawing_opacity, drawing_composite_mode);
+			}
 			return translucent;
 		};
 		tool.drawPreviewUnderGrid = (ctx, _x, _y, _grid_visible, scale, translate_x, translate_y) => {

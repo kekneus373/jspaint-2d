@@ -19,24 +19,12 @@
 
 ### Extended editing
 
-* Optional fill tolerance (slider that you enable from a settings menu?)
-
-* Transparency
-	* Color opacity slider
-	* Toggle between blend and copy (overwrite) modes
-	* Maybe equivalize any rgba(X, X, X, 0) in fill algorithm?
-	There'd still be the possibility of 1/255th opacity pixels,
-	but if you're creating colors from the combination of a color picker and an opacity slider,
-	you might naturally introduce differing zero-opacity color values a lot.
-
 * Documents with multiple sub-images
-	* Component to switch between sub-images
-	* Handle undo/redo for sub-images
-	* (Animated) GIFs ([via ts-gif](https://github.com/stacksjs/ts-gif))
-	* Animated Transparent APNGs (via [forked UPNG.js](https://github.com/Hopding/upng)(already used for loading/saving PNGs))
+	* GIFs with Frame Importer [via ts-gif](https://github.com/stacksjs/ts-gif)
+	* Animated Transparent APNGs + same Frame Importer via [the forked UPNG.js](https://github.com/Hopding/upng)(already used for loading/saving PNGs)
 	* Multi-size Icons
 		* Windows ICO ([via icojs](https://github.com/egy186/icojs))
-		* Mac ICNS
+		* [Mac ICNS](https://github.com/manrueda/icns-lib)
 	* Layered images
 		* Photoshop PSD ([via psd.js](https://github.com/meltingice/psd.js))
 		* Gimp XCF ([via xcfreader](https://github.com/andimclean/xcfreader))

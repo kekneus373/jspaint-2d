@@ -1,6 +1,6 @@
 // @ts-check
 // eslint-disable-next-line no-unused-vars
-/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, button:writable, ctrl:writable, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, MenuBar:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
+/* global airbrush_size:writable, brush_shape:writable, brush_size:writable, button:writable, ctrl:writable, drawing_composite_mode, drawing_opacity, eraser_size:writable, fill_color:writable, pick_color_slot:writable, history_node_to_cancel_to:writable, MenuBar:writable, my_canvas_height:writable, my_canvas_width:writable, palette:writable, pencil_size:writable, pointer:writable, pointer_active:writable, pointer_buttons:writable, pointer_over_canvas:writable, pointer_previous:writable, pointer_start:writable, pointer_type:writable, pointers:writable, reverse:writable, shift:writable, stroke_color:writable, stroke_size:writable, update_helper_layer_on_pointermove_active:writable */
 /* global AccessKeys, current_history_node, default_canvas_height, default_canvas_width, default_magnification, enable_fs_access_api, file_name, get_direction, localize, magnification, main_canvas, main_ctx, return_to_tools, selected_colors, selected_tool, selected_tools, selection, systemHooks, textbox, transparency */
 
 import { $ColorBox } from "./$ColorBox.js";
@@ -1320,11 +1320,18 @@ function update_fill_and_stroke_colors_and_lineWidth(selected_tool) {
 function tool_go(selected_tool, event_name) {
 	update_fill_and_stroke_colors_and_lineWidth(selected_tool);
 
-	if (selected_tool[event_name]) {
-		selected_tool[event_name](main_ctx, pointer.x, pointer.y);
-	}
-	if (selected_tool.paint) {
-		selected_tool.paint(main_ctx, pointer.x, pointer.y);
+	main_ctx.save();
+	main_ctx.globalAlpha = selected_tool.id === TOOL_ERASER ? 1 : drawing_opacity;
+	main_ctx.globalCompositeOperation = "source-over";
+	try {
+		if (selected_tool[event_name]) {
+			selected_tool[event_name](main_ctx, pointer.x, pointer.y);
+		}
+		if (selected_tool.paint) {
+			selected_tool.paint(main_ctx, pointer.x, pointer.y);
+		}
+	} finally {
+		main_ctx.restore();
 	}
 }
 function canvas_pointer_move(e) {
