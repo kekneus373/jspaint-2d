@@ -1,9 +1,6 @@
-
 # JSPaint 2D
 
-A fork of original [JS Paint](https://jspaint.app) with focus on self-hosting and several quality-of-life improvements, including those which [@1j01](https://github.com/1j01) planned to implement in [TODO.md](TODO.md).
-
-![JS Paint drawing of JS Paint on a phone](images/meta/mobipaint.png)
+An ongoing fork of original [JS Paint](https://jspaint.app) with focus on self-hosting and several quality-of-life improvements, including those which [@1j01](https://github.com/1j01) planned to implement in [TODO.md](TODO.md).
 
 ## Fork-specific changes since October 20, 2026
 
@@ -19,7 +16,9 @@ This fork includes the following changes:
 * **BMP updates:** migrated BMP decoding and encoding to `@nktkas/bmp@5.0.0` and removed the vendored BMP implementation.
 * **Modern theme and interface refresh:** updated Modern and dark Modern theme styling, menu sizing and scrolling, color controls, and RTL layout assets.
 
-## Run with Docker
+## Deploy with Docker
+
+JS Paint can be deployed using a regular web server. Install dependencies with `npm ci` and make sure the web server serves the installed `node_modules` directory alongside the application files. The SVG and DjVu decoders' `.wasm` files should be served with the `application/wasm` MIME type.
 
 Build and run the image locally:
 
@@ -40,34 +39,9 @@ services:
 ```
 
 Release images are published to GHCR when a `v*` tag is pushed. Stable releases
-are also tagged `latest`. Make the package public in GitHub Packages settings
-to allow unauthenticated pulls from your server.
+are also tagged `latest`. The GH Package is public.
 
 Open <http://localhost:1999> to use JS Paint.
-
-![Screenshot](images/meta/main-screenshot.png)
-
-Ah yes, good old Paint. Not the one with the [ribbons][]
-or the [new skeuomorphic one][Fresh Paint] with the interface that can take up nearly half the screen.
-(And not the even newer [Paint 3D][].)
-
-[ribbons]: https://www.google.com/search?tbm=isch&q=MS+Paint+Windows+7+ribbons "Google Search: MS Paint Windows 7 ribbons"
-[Fresh Paint]: https://www.google.com/search?tbm=isch&q=MS+Fresh+Paint "Google Search: MS Fresh Paint"
-[Paint 3D]: https://www.microsoft.com/en-us/store/p/paint-3d-preview/9nblggh5fv99
-
-Windows 95, 98, and XP were the golden years of Paint.
-You had a tool box and a color box, a foreground color and a background color,
-and that was all you needed.
-
-Things were simple.
-
-But we want to undo more than three actions.
-We want to edit transparent images.
-We can't just keep using the old Paint.
-
-So that's why I'm making JS Paint.
-I want to bring good old Paint into the modern era.
-
 
 ## Current features include:
 
@@ -129,12 +103,10 @@ I want to bring good old Paint into the modern era.
 ## Limitations:
 
 * A few things aren't done yet. See [TODO.md](TODO.md)
-
 * Full clipboard support in the web app requires a browser supporting the [Async Clipboard API w/ Images](https://developers.google.com/web/updates/2019/07/image-support-for-async-clipboard), namely Chrome 76+ at the time of writing.
 In other browsers you can still copy with <kbd>Ctrl+C</kbd>, cut with <kbd>Ctrl+X</kbd>, and paste with <kbd>Ctrl+V</kbd>,
 but data copied from JS Paint can only be pasted into other instances of JS Paint.
 External images can be pasted in.
-
 * SVG files are rasterized on import, with a dialog to choose the resulting dimensions.
 
 ## Supported File Formats
@@ -149,6 +121,8 @@ External images can be pasted in.
 This doesn't undo saving the file, but allows you to then save in a different format with higher quality, using **File > Save As**.
 
 💡 Saving as PNG is recommended as it gives small file sizes while retaining full quality.
+
+➡️ For multi-page PDF, DjVu, and TIFF files, choose a page in the page importer dialog.
 
 | File Extension                | Name                      | Read | Write | Notes                                                                                                                      |
 | :---------------------------- | :------------------------ | :---: | :---: | :------------------------------------------------------------------------------------------------------------------------: |
@@ -165,10 +139,6 @@ This doesn't undo saving the file, but allows you to then save in a different fo
 | .webp                         | Web Picture               | 🌐   | 🌐    | Relies on browser                                                                                                          |
 | .jpeg, .jpg, .jpe, .jfif      | JPEG                      | 🌐   | 🌐    | Relies on browser                                                                                                          |
 | .svg                          | Scaled Vector Graphics    | ✅    | ❌     | Rasterized with [svg2png-wasm](https://github.com/ssssota/svg2png-wasm); choose output dimensions when opening or pasting |
-
-Capabilities marked with 🌐 are currently left up to the browser to support or not.
-"Palette" refers to loading the colors into the Colors box automatically.
-For multi-page PDF, DjVu, and TIFF files, choose a page in the page importer dialog.
 
 ### Color Palette Formats
 
@@ -219,12 +189,12 @@ If you want to add extensive palette support to another application, I've made t
 [Gimp]: https://www.gimp.org/
 [Inkscape]: https://inkscape.org/en/
 [Krita]: https://www.calligra.org/krita/
-[KolourPaint]: http://kolourpaint.org/
+[KolourPaint]: https://kolourpaint.org/
 [KDE]: https://kde.org/
 [Windows]: https://en.wikipedia.org/wiki/Microsoft_Windows
 [Scribus]: https://www.scribus.net/
-[CinePaint]: http://www.cinepaint.org/
-[MyPaint]: http://mypaint.org/
+[CinePaint]: https://www.cinepaint.org/
+[MyPaint]: https://mypaint.org/
 
 
 ## Did you know?
@@ -256,7 +226,6 @@ If you want to add extensive palette support to another application, I've made t
 	* [x] The Grid (<kbd>Ctrl+G</kbd> & Zoom to 4x+)
 	* [x] Quick Undo (Pressing a second mouse button cancels the action you were performing.
 	      I also made it redoable, in case you do it by accident!)
-	* [ ] Scroll Wheel Bug (Hmm, let's maybe not recreate this?)
 
 
 ## Desktop App
@@ -274,11 +243,6 @@ PWA features:
 	- File > Save downloads the file after asking for a filename and format
 	- Drag and drop files onto the window to open them
 
-Missing features:
-
-- <details><summary>Directly saving to files is implemented but not enabled currently.</summary>I was concerned about data loss for two reasons: 1. the change in behavior of File > Save / Ctrl+S from effectively acting as Save As to overwriting files directly, although I made a warning dialog for this, with a don't show again option; 2. there was a bad bug with saved files ending up completely empty (zero bytes), which I don't know if was a bug in my code or in Chrome.</details>
-- <details><summary>Offline support is not implemented.</summary>I've taken a few stabs at this, and <a href="https://github.com/1j01/jspaint/pull/144">I'm not the only one</a>, but there are some huge caveats, such as the development server not being able to live-reload without disabling the service worker.</details>
-
 ## Development Setup
 
 [Clone the repo.](https://help.github.com/articles/cloning-a-repository/)
@@ -293,9 +257,9 @@ Run `npm run format` to automatically fix formatting issues, or `npx eslint --fi
 
 The formatting rules are configured for compatibility with VS Code's built-in formatter.
 
-### Web App (https://jspaint.app)
+### Web App
 
-After installing dependencies with `npm install`, run `npm start` to serve the web app on port 1999.
+After installing dependencies with `npm install`, run `npm start` or `npm start:docker` to serve the web app on port 1999.
 The server must also serve the installed `node_modules` directory, which contains the BMP, PDF, DjVu, SVG, TIFF, and ICO image libraries.
 Use `npm run dev` to run the same live server alongside the CSS watcher.
 
@@ -305,47 +269,8 @@ You should test the RTL layout by changing the language to Arabic or Hebrew.
 Go to **Extras > Language > العربية** or **עברית**.  
 See [Control Directives](https://rtlcss.com/learn/usage-guide/control-directives/) for how to control the RTL layout.
 
-There is a VS Code launch task for attaching to Chrome for debugging.
-See `.vscode/launch.json` for usage instructions.
-
-See [Release Process](./release-process.md) for versioning and release steps.
-
 [Live Server]: https://github.com/1j01/live-server
 [Node.js]: https://nodejs.org/
-
-## Deployment
-
-JS Paint can be deployed using a regular web server. Install dependencies with `npm ci` and make sure the web server serves the installed `node_modules` directory alongside the application files. The SVG and DjVu decoders' `.wasm` files should be served with the `application/wasm` MIME type.
-
-### CORS proxy
-
-Optionally, you can set up a [CORS Anywhere](https://github.com/Rob--W/cors-anywhere) server, for loading images from the web, if you paste a URL into JS Paint, or use the `#load:<URL>` feature with images that are not on the same domain.
-
-By default it will use a [CORS Anywhere instance](https://jspaint-cors-proxy.herokuapp.com) set up to work with [jspaint.app](https://jspaint.app).
-
-It is hosted for free on [Heroku](https://www.heroku.com/),
-and you can set up your own instance and configure it to work with your own domain.
-
-You'll have to find and replace `https://jspaint-cors-proxy.herokuapp.com` with your own instance URL.
-
-
-## Embed in your website
-
-### Simple
-
-Add this to your HTML:
-
-```html
-<iframe src="https://jspaint.app" width="100%" height="100%"></iframe>
-```
-
-#### Start with an image
-
-You can have it load an image from a URL by adding `#load:<URL>` to the URL.
-
-```html
-<iframe src="https://jspaint.app#load:https://jspaint.app/favicon.ico" width="100%" height="100%"></iframe>
-```
 
 ### Advanced
 
@@ -445,70 +370,6 @@ There's already a query string parameter to load from a URL:
 ```
 
 But this won't set up the file handle for saving.
-
-
-#### Integrating Set as Wallpaper
-
-You can define two functions to set the wallpaper, which will be used by **File > Set As Wallpaper (Tiled)** and **File > Set As Wallpaper (Centered)**.
-
-- [`systemHooks.setWallpaperTiled`][]` = (canvas) => { ... };`
-- [`systemHooks.setWallpaperCentered`][]` = (canvas) => { ... };`
-
-If you define only [`systemHooks.setWallpaperCentered`][], JS Paint will attempt to guess your screen's dimensions and tile the image, applying it by calling your [`systemHooks.setWallpaperCentered`][] function.
-
-If you don't specify [`systemHooks.setWallpaperCentered`][], JS Paint will default to saving a file (`<original file name> wallpaper.png`) using [`systemHooks.showSaveFileDialog`][] and [`systemHooks.writeBlobToHandle`][].
-
-Here's a full example supporting a persistent custom wallpaper as a background on the containing page:
-
-```js
-const wallpaper = document.querySelector("body"); // or some other element
-
-jspaint.systemHooks.setWallpaperCentered = (canvas) => {
-	canvas.toBlob((blob) => {
-		setDesktopWallpaper(blob, "no-repeat", true);
-	});
-};
-jspaint.systemHooks.setWallpaperTiled = (canvas) => {
-	canvas.toBlob((blob) => {
-		setDesktopWallpaper(blob, "repeat", true);
-	});
-};
-
-function setDesktopWallpaper(file, repeat, saveToLocalStorage) {
-	const blob_url = URL.createObjectURL(file);
-	wallpaper.style.backgroundImage = `url(${blob_url})`;
-	wallpaper.style.backgroundRepeat = repeat;
-	wallpaper.style.backgroundPosition = "center";
-	wallpaper.style.backgroundSize = "auto";
-	if (saveToLocalStorage) {
-		const fileReader = new FileReader();
-		fileReader.onload = () => {
-			localStorage.setItem("wallpaper-data-url", fileReader.result);
-			localStorage.setItem("wallpaper-repeat", repeat);
-		};
-		fileReader.onerror = () => {
-			console.error("Error reading file (for setting wallpaper)", file);
-		};
-		fileReader.readAsDataURL(file);
-	}
-}
-
-// Initialize the wallpaper from localStorage, if it exists
-try {
-	const wallpaper_data_url = localStorage.getItem("wallpaper-data-url");
-	const wallpaper_repeat = localStorage.getItem("wallpaper-repeat");
-	if (wallpaper_data_url) {
-		fetch(wallpaper_data_url).then(response => response.blob()).then(file => {
-			setDesktopWallpaper(file, wallpaper_repeat, false);
-		});
-	}
-} catch (error) {
-	console.error(error);
-}
-```
-
-It's a little bit recursive, sorry; it could probably be done simpler.
-Like by just using data URLs. (Actually, I think I wanted to use blob URLs just so that it doesn't bloat the DOM inspector with a super long URL. Which is really a devtools UX bug. Maybe they've improved this?)
 
 #### Specifying the canvas size
 
@@ -717,18 +578,6 @@ And if that dialog isn't in the right language, well, they'll probably be confus
 Arguments:
 - `language_code`: the language code to use, e.g. `"en"` for English, `"zh"` for Traditional Chinese, `"zh-simplified"` for Simplified Chinese, etc.
 
-#### Changelog
-
-The API will change a lot, but changes will be documented in the [Changelog](CHANGELOG.md).
-
-Not just a history of changes, but a migration/upgrading guide. <!-- These are some Ctrl+F keywords. -->
-
-For general project news, click **Extras > Project News** in the app.
-
 ## License
 
-JS Paint is free and open source software, licensed under the permissive [MIT license](https://opensource.org/licenses/MIT).
-
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![GitHub Repo stars](https://img.shields.io/github/stars/1j01/jspaint?label=GitHub%20Stars&style=social)](https://github.com/1j01/jspaint/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/1j01/jspaint?style=social)](https://github.com/1j01/jspaint/network/members)
+JS Paint 2D is free and open source software, licensed under the permissive [MIT license](https://opensource.org/licenses/MIT).
